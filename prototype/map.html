@@ -306,8 +306,9 @@ function renderDetail() {
     `<dt>${esc(t("length"))}</dt><dd>${r.lengthKm} ${t("km")}</dd>` +
     `<dt>${esc(t("difficulty"))}</dt><dd>${esc(UI[lang].diff[r.difficulty] || r.difficulty)}</dd>` +
     `<dt>${esc(t("season"))}</dt><dd>${txh(r.bestSeason)}</dd>` +
-    `<dt>${esc(t("start"))}</dt><dd>${esc(r.start.name)}</dd>` +
-    `<dt>${esc(t("end"))}</dt><dd>${esc(r.end.name)}</dd>` +
+    // start/end name{lang} (decision 20A): same fallback as other texts.
+    `<dt>${esc(t("start"))}</dt><dd class="start">${txh(r.start.name)}</dd>` +
+    `<dt>${esc(t("end"))}</dt><dd class="end">${txh(r.end.name)}</dd>` +
     (spots.length ? `<dt>${esc(t("photoSpots"))}</dt><dd>${spots.map((s) => txh(s.title)).join("; ")}</dd>` : "") +
     `</dl><p>${txh(r.description)}</p>` +
     // Verification notes exist only in Turkish in the data.

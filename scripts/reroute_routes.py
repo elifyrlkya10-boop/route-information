@@ -18,7 +18,8 @@ koordinatlar 5 ondalığa yuvarlanır, art arda yinelenen nokta (bacak sınırı
 lengthKm = OSRM mesafesi (+ OSM kuyruk kesiminin haversine uzunluğu), 1 ondalık.
 
 path:
-  - Nemrut: pathFull'dan Douglas-Peucker, 200 m tolerans (yerel eşdikdörtgen düzlem).
+  - Nemrut: pathFull'dan Douglas-Peucker (simplify_path), 200 m tolerans (yerel eşdikdörtgen düzlem;
+    lengthKm < 15 olan kısa rotada 50 m, karar 21A).
     Bu tolerans eski Nemrut path'ini (45 nokta) eski pathFull'dan 45 nokta olarak
     yeniden üretiyor (44'ü birebir aynı), yani eski yöntemle uyumlu.
   - Bozdağ: eski path korunur; yalnızca ara nokta tepe noktası (38,33913 / 28,07675)
@@ -46,6 +47,10 @@ UA = {"User-Agent": "route-information-verify/1.0 (github.com/elifyrlkya10-boop/
 OSRM = "https://router.project-osrm.org/route/v1/driving/"
 OSM_API = "https://api.openstreetmap.org/api/0.6/"
 DP_TOLERANCE_M = 200.0
+# Kısa rotalarda harita çizgisi (kullanıcı kararı 21A, 2026-12-08): lengthKm < 15 olan rotada `path`
+# Douglas-Peucker toleransı 50 m (200 m'de Kemaliye 11,2 km'de 4 noktaya iniyordu). Diğer rotalar 200 m.
+SHORT_ROUTE_KM = 15.0
+SHORT_ROUTE_DP_TOLERANCE_M = 50.0
 CHANGED_ROUTES = ("tr-ege-01", "tr-guneydogu-anadolu-01")
 
 PLANS = {
@@ -53,7 +58,8 @@ PLANS = {
         # (lat, lon)
         "waypoints": [(37.78616, 38.62169), (37.9676074, 38.7388149)],  # Kâhta → node 622454111
         "tail": {"way": 49055992, "from_node": 622454111, "to_node": 364475030},
-        "end_name": "Nemrut Otoparkı",
+        # Çok dilli ad (karar 20A, 2026-12-08); data/routes.json ile aynı.
+        "end_name": {"tr": "Nemrut Otoparkı", "en": "Nemrut car park"},
         "simplify": "dp",
     },
     "tr-ege-01": {
@@ -131,6 +137,16 @@ def douglas_peucker(coords, tol_m):
     return [c for c, f in zip(coords, keep) if f]
 
 
+def path_tolerance_m(length_km):
+    """`path` üretiminde kullanılacak Douglas-Peucker toleransı (m), rotanın yol uzunluğuna göre (karar 21A)."""
+    return SHORT_ROUTE_DP_TOLERANCE_M if length_km < SHORT_ROUTE_KM else DP_TOLERANCE_M
+
+
+def simplify_path(full, length_km):
+    """pathFull'dan harita çizgisi `path`: Douglas-Peucker, toleransı path_tolerance_m(length_km)."""
+    return douglas_peucker(full, path_tolerance_m(length_km))
+
+
 def max_dist_to_line(points, line):
     """Her noktanın çizgiye uzaklığının en büyüğü (m)."""
     lat0 = line[0][1]
@@ -187,9 +203,9 @@ def build(route_id):
     }
 
 
-def simplify(route, plan, full):
+def simplify(route, plan, full, length_km):
     if plan["simplify"] == "dp":
-        return douglas_peucker(full, DP_TOLERANCE_M)
+        return simplify_path(full, length_km)
     old = route["path"]["coordinates"]
     if plan["old_vertex"] not in old and plan["new_vertex"] in old:
         return old  # zaten uygulanmış (betik yeniden çalıştırıldı)
@@ -233,7 +249,7 @@ def main():
         r = byid[rid]
         g = build(rid)
         full = g["pathFull"]
-        path = simplify(r, plan, full)
+        path = simplify(r, plan, full, g["lengthKm"])
         assert path[0] == full[0] and path[-1] == full[-1], rid
         dev = max_dist_to_line(path, full)
         print(f"{rid}: OSRM {g['osrmM'] / 1000:.3f} km + kuyruk {g['tailM'] / 1000:.3f} km → lengthKm {g['lengthKm']} "
@@ -246,7 +262,7 @@ def main():
             r["path"] = {"type": "LineString", "coordinates": path}
             r["lengthKm"] = g["lengthKm"]
             if "end_name" in plan:
-                r["end"] = {"name": plan["end_name"], "lat": full[-1][1], "lon": full[-1][0]}
+                r["end"] = {"name": dict(plan["end_name"]), "lat": full[-1][1], "lon": full[-1][0]}
     if a.write:
         dump_routes(doc)
         print("Yazıldı: data/routes.json (notlar/geometryRevision ayrı güncellenir)")

@@ -15,7 +15,8 @@ ortasından 300–800 m öteye yapışıyor). Bu yüzden (scripts/reroute_routes
   * Kemaliye başlangıcı → Taş Yol başı (node 3039725855): OSRM (overview=full, steps=true).
   * Taş Yol: OSM API'deki 21 way'in düğüm geometrisi (canlı veri), zincir sırasıyla.
 lengthKm = OSRM mesafesi + Taş Yol zincirinin haversine uzunluğu (1 ondalık).
-path = pathFull üzerinde Douglas-Peucker, 200 m (diğer rotalarla aynı).
+path = pathFull üzerinde Douglas-Peucker, reroute_routes.simplify_path: rota 15 km'den kısa olduğu için 50 m
+(karar 21A, 2026-12-08; 15 km ve üstü rotalarda 200 m).
 Denetimler: gidip-dönme (add_spain_route.backtracks), OSRM adımlarında U dönüşü ve dönel kavşak yok,
 zincirin her bağlantısı ortak node, OSRM sonu ile zincir başı ≤ 5 m.
 
@@ -24,6 +25,8 @@ zincirin her bağlantısı ortak node, OSRM sonu ile zincir başı ≤ 5 m.
   python3 scripts/kemaliye_tas_yol.py --steps          # OSRM adımlarını ve zinciri de yazdır
   python3 scripts/kemaliye_tas_yol.py --write          # data/routes.json'da path/pathFull/lengthKm'i güncelle
   python3 scripts/kemaliye_tas_yol.py --verify-others  # diğer rotalar HEAD ile birebir aynı mı (ağ gerekmez)
+  python3 scripts/kemaliye_tas_yol.py --resimplify     # path'i data/routes.json'daki pathFull'dan yeniden üret
+                                                       # (ağ gerekmez; pathFull ve lengthKm'e dokunmaz)
 Ardından: python3 scripts/geometry_revision.py --write --date <gün> && python3 scripts/build_map_data.py
 """
 import argparse
@@ -32,8 +35,8 @@ import subprocess
 import sys
 
 from add_spain_route import backtracks, osrm_with_steps
-from reroute_routes import (DP_TOLERANCE_M, OSM_API, dedupe, douglas_peucker, get_json, hav, line_m,
-                            max_dist_to_line, r5)
+from reroute_routes import (OSM_API, dedupe, get_json, hav, line_m, max_dist_to_line, path_tolerance_m, r5,
+                            simplify_path)
 from routes_json import ROOT, dump_routes, load_routes
 
 ROUTE_ID = "tr-dogu-anadolu-01"
@@ -99,7 +102,7 @@ def build():
     line_km = line_m(full) / 1000.0
     if abs(line_km - length_km) / length_km > 0.02:
         raise RuntimeError(f"pathFull çizgisi {line_km:.2f} km, lengthKm {length_km} ile ±%2 dışında")
-    path = douglas_peucker(full, DP_TOLERANCE_M)
+    path = simplify_path(full, length_km)
     assert path[0] == full[0] and path[-1] == full[-1]
     return {"pathFull": full, "path": path, "lengthKm": length_km, "lineKm": line_km, "osrmM": osrm_m,
             "chainM": chain_m, "steps": steps, "chain": info, "snapM": [round(x, 1) for x in snap],
@@ -125,14 +128,38 @@ def verify_others():
     return 1 if bad else 0
 
 
+def resimplify():
+    """path'i mevcut pathFull ve lengthKm'den kalıcı kurala (simplify_path) göre yeniden üretir; ağ gerekmez."""
+    doc = load_routes()
+    r = next(x for x in doc["routes"] if x["id"] == ROUTE_ID)
+    full = r["pathFull"]["coordinates"]
+    old = r["path"]["coordinates"]
+    path = simplify_path(full, r["lengthKm"])
+    assert path[0] == full[0] and path[-1] == full[-1]
+    print(f"{ROUTE_ID}: lengthKm {r['lengthKm']} → tolerans {path_tolerance_m(r['lengthKm']):.0f} m; path {len(old)} → "
+          f"{len(path)} nokta, çizgi {line_m(old) / 1000:.3f} → {line_m(path) / 1000:.3f} km "
+          f"(pathFull {line_m(full) / 1000:.3f} km); pathFull'un path'e en büyük uzaklığı "
+          f"{max_dist_to_line(full, old):.1f} → {max_dist_to_line(full, path):.1f} m")
+    if path == old:
+        print("path zaten güncel; dosya değişmedi")
+        return 0
+    r["path"] = {"type": "LineString", "coordinates": path}
+    dump_routes(doc)
+    print("Yazıldı: data/routes.json (sonra geometry_revision.py --write --date <gün>)")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--verify-others", action="store_true")
     ap.add_argument("--steps", action="store_true")
+    ap.add_argument("--resimplify", action="store_true")
     a = ap.parse_args()
     if a.verify_others:
         return verify_others()
+    if a.resimplify:
+        return resimplify()
     g = build()
     print(f"{ROUTE_ID}: lengthKm {g['lengthKm']} (OSRM {g['osrmM'] / 1000:.3f} km + Taş Yol zinciri "
           f"{g['chainM'] / 1000:.3f} km); pathFull {len(g['pathFull'])} nokta, çizgi {g['lineKm']:.3f} km "

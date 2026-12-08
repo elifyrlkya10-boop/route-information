@@ -158,7 +158,7 @@ async function step(name, fn) {
     assert.ok(sw <= cw, `scrollWidth ${sw} > clientWidth ${cw}`);
   });
 
-  await step("her rota TR ve EN arayüzde doğru dilde; Türkçe metni olmayan rota TR'de İngilizceye düşer (lang=\"en\")", async () => {
+  await step("her rota TR ve EN arayüzde doğru dilde (başlangıç/bitiş adları dahil); Türkçe metni olmayan rota TR'de İngilizceye düşer (lang=\"en\")", async () => {
     assert.ok(NO_TR_ROUTES.length >= 1, "expected at least one route without Turkish text (e.g. Greece)");
     // Route content is in the country's own language(s) and English (TR/EN, EL/EN, ES/EN, ...).
     for (const r of SRC_ROUTES) {
@@ -179,6 +179,17 @@ async function step(name, fn) {
         assert.deepStrictEqual(nameLang, name.lang === lang ? [] : [name.lang], `${r.id}/${lang}: lang attr`);
       }
       for (const c of USED_COUNTRIES) assert.strictEqual(await page.textContent(`#list h2.country[data-country="${c.code}"]`), pickText(c.name, lang).text);
+      // start/end are name{lang} (decision 20A): country languages + en + tr; detail shows them in the UI language.
+      for (const r of SRC_ROUTES) {
+        for (const k of ["start", "end"]) {
+          const n = r[k].name;
+          assert.ok(n && typeof n === "object", `${r.id}: ${k}.name must be {lang: text}`);
+          for (const l of new Set([...countryOf(r).languages, "en", "tr"])) assert.ok(n[l], `${r.id}: ${k}.name.${l} missing`);
+        }
+        await page.locator(`.route[data-route-id="${r.id}"]`).click();
+        assert.strictEqual(await page.textContent("#detail dd.start"), pickText(r.start.name, lang).text, `${r.id}/${lang}: start`);
+        assert.strictEqual(await page.textContent("#detail dd.end"), pickText(r.end.name, lang).text, `${r.id}/${lang}: end`);
+      }
     }
     await page.locator("#lang-tr").click();
     for (const r of NO_TR_ROUTES) {
@@ -186,10 +197,13 @@ async function step(name, fn) {
       await page.locator(`.route[data-route-id="${r.id}"]`).click();
       await page.waitForTimeout(400);
       const d = await page.textContent("#detail");
-      for (const s of [r.name.en, r.description.en, r.bestSeason.en, `${r.lengthKm} km`, "Ülke", countryOf(r).name.en, "Bölge", regionOf(r).name.en, r.start.name, r.end.name]) {
+      // Country/region and start/end names have Turkish (decision 20A): shown in Turkish, without a fallback lang span.
+      for (const s of [r.name.en, r.description.en, r.bestSeason.en, `${r.lengthKm} km`, "Ülke", countryOf(r).name.tr, "Bölge", regionOf(r).name.tr, r.start.name.tr, r.end.name.tr]) {
+        assert.ok(s, `${r.id}: expected text missing in data`);
         assert.ok(d.includes(s), `${r.id}: detail missing '${s}'`);
       }
       assert.strictEqual(await page.getAttribute("#detail h3 > span", "lang"), "en");
+      for (const sel of ["dd.country", "dd.region", "dd.start", "dd.end"]) assert.strictEqual(await page.locator(`#detail ${sel} > span[lang]`).count(), 0, `${r.id}: ${sel} fell back to another language`);
       const inView = await page.evaluate((rid) => mapApp.map.getBounds().contains(mapApp.routeLayers[rid].getBounds()), r.id);
       assert.ok(inView, r.id + ": route not in view after click");
     }
@@ -266,6 +280,9 @@ async function step(name, fn) {
     for (const s of ["Kemaliye Stone Road", "Hard", "May–October", STATUS_EN[KEMALIYE.verification.status]]) assert.ok(txt.includes(s), "missing '" + s + "'");
     assert.ok((await page.locator("#list h3.region").allTextContents()).includes("Black Sea"));
     assert.match(await page.textContent("#detail"), /Uludağ Road/);
+    await page.locator('.route[data-route-id="tr-dogu-anadolu-01"]').click();
+    assert.strictEqual(await page.textContent("#detail dd.end"), "Stone Road – Kemaliye–Divriği road junction");
+    await page.locator('.route[data-route-id="tr-marmara-01"]').click();
     assert.match(await page.textContent("#legend"), /Needs verification/);
     await page.locator("#lang-tr").click();
     assert.strictEqual(await page.textContent("#title"), "Rota Haritası");

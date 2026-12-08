@@ -84,7 +84,9 @@ def main():
         ends = {}
         for key in ("start", "end"):
             pt = r[key]
-            ends[key] = {"name": pt["name"], "geocode": geocode(place_name(pt["name"]), (pt["lat"], pt["lon"]))}
+            # name{lang} (karar 20A): coğrafi kodlama için ilk dil (ülke dili) kullanılır.
+            nm = pt["name"] if isinstance(pt["name"], str) else next(iter(pt["name"].values()))
+            ends[key] = {"name": pt["name"], "geocode": geocode(place_name(nm), (pt["lat"], pt["lon"]))}
         report["routes"][r["id"]] = {
             "points": len(coords), "offRoadPoints": off,
             "lineKm": round(line_km, 1), "lengthKm": r["lengthKm"], "ends": ends,

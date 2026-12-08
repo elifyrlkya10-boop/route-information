@@ -14,7 +14,7 @@ Boyar ve Puerto de las Palomas seyir noktaları).
 
 Yöntem (add_greece_route.py ile aynı): OSRM router.project-osrm.org (sürüş profili, overview=full),
 koordinatlar 5 ondalığa yuvarlanır, art arda yinelenen nokta atılır; lengthKm = OSRM mesafesi (1 ondalık);
-path = pathFull üzerinde Douglas-Peucker, 200 m.
+path = pathFull üzerinde Douglas-Peucker, reroute_routes.simplify_path: 200 m (lengthKm < 15 ise 50 m, karar 21A).
 
 Pelion dersleri (2026-11-07/08):
   * OSRM Zahara'da CA-9104'ten km ~30,9'da ayrılıp köy içi sokaklardan (Calle Nueva, Calle Alta — sett/dar)
@@ -39,13 +39,14 @@ import argparse
 import sys
 
 from add_greece_route import upsert, verify_tr
-from reroute_routes import DP_TOLERANCE_M, OSRM, dedupe, douglas_peucker, get_json, hav, line_m, max_dist_to_line, r5
+from reroute_routes import OSRM, dedupe, get_json, hav, line_m, max_dist_to_line, r5, simplify_path
 from routes_json import dump_routes, load_routes
 
 ROUTE_ID = "es-andalucia-01"
 
-COUNTRY = {"code": "ES", "name": {"es": "España", "en": "Spain"}, "languages": ["es", "en"]}
-REGION = {"id": "es-andalucia", "countryCode": "ES", "name": {"es": "Andalucía", "en": "Andalusia"}}
+# Ülke/bölge adlarında tr (karar 20A, 2026-12-08); languages rota metinlerinin dilleridir, değişmedi.
+COUNTRY = {"code": "ES", "name": {"es": "España", "en": "Spain", "tr": "İspanya"}, "languages": ["es", "en"]}
+REGION = {"id": "es-andalucia", "countryCode": "ES", "name": {"es": "Andalucía", "en": "Andalusia", "tr": "Endülüs"}}
 
 # (lat, lon, açıklama) — OSM node'ları (2026-11-08 OSM API)
 WAYPOINTS = [
@@ -81,8 +82,10 @@ TEXT = {
         "en": "March–June and September–November (ice or occasional closures on the passes in winter; "
               "very hot in summer)",
     },
-    "start_name": "El Bosque, A-372",
-    "end_name": "Zahara de la Sierra, CA-9104",
+    # Çok dilli (karar 20A, 2026-12-08); yer adlarının yerleşik çevirisi yok, üç dilde özgün ad.
+    "start_name": {"es": "El Bosque, A-372", "en": "El Bosque, A-372", "tr": "El Bosque, A-372"},
+    "end_name": {"es": "Zahara de la Sierra, CA-9104", "en": "Zahara de la Sierra, CA-9104",
+                 "tr": "Zahara de la Sierra, CA-9104"},
 }
 DIFFICULTY = "hard"
 
@@ -138,7 +141,7 @@ def build():
     line_km = line_m(full) / 1000.0
     if abs(line_km - length_km) / length_km > 0.02:
         raise RuntimeError(f"pathFull çizgisi {line_km:.2f} km, lengthKm {length_km} ile ±%2 dışında")
-    path = douglas_peucker(full, DP_TOLERANCE_M)
+    path = simplify_path(full, length_km)
     assert path[0] == full[0] and path[-1] == full[-1]
     return {"pathFull": full, "path": path, "lengthKm": length_km, "lineKm": line_km, "steps": steps,
             "snapM": [round(x, 1) for x in snap], "dev": max_dist_to_line(path, full)}
@@ -154,8 +157,8 @@ def route_record(g, verification):
         "lengthKm": g["lengthKm"],
         "difficulty": DIFFICULTY,
         "bestSeason": TEXT["bestSeason"],
-        "start": {"name": TEXT["start_name"], "lat": full[0][1], "lon": full[0][0]},
-        "end": {"name": TEXT["end_name"], "lat": full[-1][1], "lon": full[-1][0]},
+        "start": {"name": dict(TEXT["start_name"]), "lat": full[0][1], "lon": full[0][0]},
+        "end": {"name": dict(TEXT["end_name"]), "lat": full[-1][1], "lon": full[-1][0]},
         "path": {"type": "LineString", "coordinates": path},
         "pathFull": {"type": "LineString", "coordinates": full},
         "verification": verification,

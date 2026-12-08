@@ -9,7 +9,7 @@ for motorcycling in Magnesia (Volos)"; Portaria–Hania arası geniş virajlar);
 
 Yöntem (reroute_routes.py ile aynı): OSRM router.project-osrm.org (sürüş profili, overview=full),
 koordinatlar 5 ondalığa yuvarlanır, art arda yinelenen nokta atılır; lengthKm = OSRM mesafesi (1 ondalık);
-path = pathFull üzerinde Douglas-Peucker, 200 m.
+path = pathFull üzerinde Douglas-Peucker, reroute_routes.simplify_path: 200 m (lengthKm < 15 ise 50 m, karar 21A).
 
 Ara noktalar: OSRM, Volos–Portaria arasında ΕΟ34α'dan ayrılıp mahalle sokaklarından (Αργυροκάστρου,
 Σταγιάτες – Άνω Βόλος, Κατηχώρι, Πορταριάς-Κατηχωρίου) ve Hania'da köy içi sokaklardan kestirme
@@ -30,13 +30,14 @@ import json
 import subprocess
 import sys
 
-from reroute_routes import DP_TOLERANCE_M, dedupe, douglas_peucker, line_m, max_dist_to_line, osrm_route, r5
+from reroute_routes import dedupe, line_m, max_dist_to_line, osrm_route, r5, simplify_path
 from routes_json import ROOT, dump_routes, load_routes
 
 ROUTE_ID = "gr-thessalia-01"
 
-COUNTRY = {"code": "GR", "name": {"el": "Ελλάδα", "en": "Greece"}, "languages": ["el", "en"]}
-REGION = {"id": "gr-thessalia", "countryCode": "GR", "name": {"el": "Θεσσαλία", "en": "Thessaly"}}
+# Ülke/bölge adlarında tr (karar 20A, 2026-12-08); languages rota metinlerinin dilleridir, değişmedi.
+COUNTRY = {"code": "GR", "name": {"el": "Ελλάδα", "en": "Greece", "tr": "Yunanistan"}, "languages": ["el", "en"]}
+REGION = {"id": "gr-thessalia", "countryCode": "GR", "name": {"el": "Θεσσαλία", "en": "Thessaly", "tr": "Teselya"}}
 
 # (lat, lon, açıklama) — OSM node'ları (2026-11-07 OSM API / Overpass)
 WAYPOINTS = [
@@ -80,8 +81,12 @@ TEXT = {
         "el": "Απρίλιος–Οκτώβριος (τον χειμώνα πιθανό χιόνι και πάγος στο διάσελο των Χανίων)",
         "en": "April–October (snow and ice possible at the Hania pass in winter)",
     },
-    "start_name": "Βόλος, Γρηγορίου Λαμπράκη (Volos)",
-    "end_name": "Ζαγορά (Zagora)",
+    # Başlangıç/bitiş adları çok dilli (karar 20A, 2026-12-08). Latin yazım OSM'den: Βόλος node 135531710
+    # name:en/int_name "Volos", Γρηγορίου Λαμπράκη way 476340903 int_name "Grigoriou Lambraki",
+    # Ζαγορά node 1827940526 name:en "Zagora". Yerleşik Türkçe ad yok; tr Latin yazım.
+    "start_name": {"el": "Βόλος, Γρηγορίου Λαμπράκη", "en": "Volos, Grigoriou Lambraki",
+                   "tr": "Volos, Grigoriou Lambraki"},
+    "end_name": {"el": "Ζαγορά", "en": "Zagora", "tr": "Zagora"},
 }
 DIFFICULTY = "moderate"
 
@@ -102,7 +107,7 @@ def build():
     line_km = line_m(full) / 1000.0
     if abs(line_km - length_km) / length_km > 0.02:
         raise RuntimeError(f"pathFull çizgisi {line_km:.2f} km, lengthKm {length_km} ile ±%2 dışında")
-    path = douglas_peucker(full, DP_TOLERANCE_M)
+    path = simplify_path(full, length_km)
     assert path[0] == full[0] and path[-1] == full[-1]
     return {"pathFull": full, "path": path, "lengthKm": length_km, "lineKm": line_km,
             "snapM": [round(x, 1) for x in snap], "dev": max_dist_to_line(path, full)}
@@ -118,8 +123,8 @@ def route_record(g, verification):
         "lengthKm": g["lengthKm"],
         "difficulty": DIFFICULTY,
         "bestSeason": TEXT["bestSeason"],
-        "start": {"name": TEXT["start_name"], "lat": full[0][1], "lon": full[0][0]},
-        "end": {"name": TEXT["end_name"], "lat": full[-1][1], "lon": full[-1][0]},
+        "start": {"name": dict(TEXT["start_name"]), "lat": full[0][1], "lon": full[0][0]},
+        "end": {"name": dict(TEXT["end_name"]), "lat": full[-1][1], "lon": full[-1][0]},
         "path": {"type": "LineString", "coordinates": path},
         "pathFull": {"type": "LineString", "coordinates": full},
         "verification": verification,

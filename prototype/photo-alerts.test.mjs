@@ -360,11 +360,13 @@ test('yalnız path (ÖRNEK rota): mesafe lengthKm ile ölçeklenir, lineSource p
   assert.equal(routeLine(route('tr-akdeniz-01')).scale, 1);
 });
 
-test('Kemaliye (gerçek, geometryRevision 2026-11-11): pathFull üzerinde, ölçek 1, nokta Taş Yol başında (km ~3,04), stale değil, bir kez bildirilir', () => {
+test('Kemaliye (gerçek, geometryRevision 2026-12-08): pathFull üzerinde, ölçek 1, nokta Taş Yol başında (km ~3,04), stale değil, bir kez bildirilir', () => {
   const r = route('tr-dogu-anadolu-01');
   const s = spot('ps-tr-dogu-anadolu-01-01');
   assert.ok(r.pathFull && r.pathFull.type === 'LineString');
   assert.equal(r.geometryRevision.pathFullSha256, shaCoords(r.pathFull));
+  assert.equal(r.geometryRevision.date, '2026-12-08');
+  assert.equal(r.geometryRevision.pathSha256, shaCoords(r.path));
   assert.deepEqual(s.geometryRevision, r.geometryRevision);
   const line = routeLine(r);
   assert.equal(line.geometry, 'pathFull');

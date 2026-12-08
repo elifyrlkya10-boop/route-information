@@ -5,6 +5,17 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 
 ## Haftalık
 
+### 50. hafta: 7 Aralık – 13 Aralık 2026
+
+| Ajan | Çalışma sayısı | Toplam süre (dk) | Ortalama (dk) | En uzun (dk) | Token |
+|---|---:|---:|---:|---:|---:|
+| rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
+| ekipman-asistani | 0 | 0.0 | – | – | 0 |
+| guvenlik-ve-yakin-cevre | 0 | 0.0 | – | – | 0 |
+| fotograf-noktalari | 1 | 3.7 | 3.7 | 3.7 | 76.480 |
+| hava-durumu | 0 | 0.0 | – | – | 0 |
+| **Toplam** | **2** | **11.1** | | | **241.763** |
+
 ### 46. hafta: 9 Kasım – 15 Kasım 2026
 
 | Ajan | Çalışma sayısı | Toplam süre (dk) | Ortalama (dk) | En uzun (dk) | Token |
@@ -40,6 +51,17 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 
 ## Aylık
 
+### Aralık 2026
+
+| Ajan | Çalışma sayısı | Toplam süre (dk) | Ortalama (dk) | En uzun (dk) | Token |
+|---|---:|---:|---:|---:|---:|
+| rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
+| ekipman-asistani | 0 | 0.0 | – | – | 0 |
+| guvenlik-ve-yakin-cevre | 0 | 0.0 | – | – | 0 |
+| fotograf-noktalari | 1 | 3.7 | 3.7 | 3.7 | 76.480 |
+| hava-durumu | 0 | 0.0 | – | – | 0 |
+| **Toplam** | **2** | **11.1** | | | **241.763** |
+
 ### Kasım 2026
 
 | Ajan | Çalışma sayısı | Toplam süre (dk) | Ortalama (dk) | En uzun (dk) | Token |
@@ -55,6 +77,8 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 
 | Tarih | Başlangıç | Bitiş | Ajan | Süre (dk) | Durum | İş |
 |---|---|---|---|---:|---|---|
+| 2026-12-08 | 15:43:17 | 15:47:00 | fotograf-noktalari | 3.7 | tamamlandi | Kemaliye fotoğraf noktası yeni geometryRevision'a bağlandı |
+| 2026-12-08 | 15:35:38 | 15:43:00 | rota-uzmani | 7.4 | tamamlandi | Kararlar 20A/21A/22A: Türkçe adlar, çok dilli başlangıç/bitiş, kısa rota çizgisi |
 | 2026-11-13 | 02:14:43 | 02:33:00 | guvenlik-ve-yakin-cevre | 18.3 | tamamlandi | Rota boyunca benzinlik boşluğu: fuelGapsAlongRoute ve OSM araştırma notu |
 | 2026-11-12 | 02:16:06 | 02:17:30 | guvenlik-ve-yakin-cevre | 1.4 | tamamlandi | hazards.js'teki eskimiş Kemaliye yorumları düzeltildi |
 | 2026-11-12 | 02:15:54 | 02:16:30 | hava-durumu | 0.6 | tamamlandi | weather.js yorumu yuvarlama kuralına uyduruldu |

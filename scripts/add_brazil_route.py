@@ -15,7 +15,7 @@ kırağı sık, yüksek kesimlerde kar olabilir); OSM'de km 9,85'te "Monumento B
 
 Yöntem (add_spain_route.py ile aynı): OSRM router.project-osrm.org (sürüş profili, overview=full, steps=true),
 koordinatlar 5 ondalığa yuvarlanır, art arda yinelenen nokta atılır; lengthKm = OSRM mesafesi (1 ondalık);
-path = pathFull üzerinde Douglas-Peucker, 200 m.
+path = pathFull üzerinde Douglas-Peucker, reroute_routes.simplify_path: 200 m (lengthKm < 15 ise 50 m, karar 21A).
 
 Pelion / Grazalema dersleri:
   * Başlangıç Lauro Müller yer düğümü (place=town node 415523991) olunca OSRM şehir içi sokaklardan (Rua Doutor
@@ -44,13 +44,15 @@ import sys
 
 from add_greece_route import upsert, verify_tr
 from add_spain_route import backtracks, osrm_with_steps
-from reroute_routes import DP_TOLERANCE_M, dedupe, douglas_peucker, line_m, max_dist_to_line, r5
+from reroute_routes import dedupe, line_m, max_dist_to_line, r5, simplify_path
 from routes_json import dump_routes, load_routes
 
 ROUTE_ID = "br-santa-catarina-01"
 
-COUNTRY = {"code": "BR", "name": {"pt": "Brasil", "en": "Brazil"}, "languages": ["pt", "en"]}
-REGION = {"id": "br-santa-catarina", "countryCode": "BR", "name": {"pt": "Santa Catarina", "en": "Santa Catarina"}}
+# Ülke/bölge adlarında tr (karar 20A, 2026-12-08); languages rota metinlerinin dilleridir, değişmedi.
+COUNTRY = {"code": "BR", "name": {"pt": "Brasil", "en": "Brazil", "tr": "Brezilya"}, "languages": ["pt", "en"]}
+REGION = {"id": "br-santa-catarina", "countryCode": "BR",
+          "name": {"pt": "Santa Catarina", "en": "Santa Catarina", "tr": "Santa Catarina"}}
 
 # (lat, lon, açıklama) — OSM node'ları (2026-11-09 OSM API)
 WAYPOINTS = [
@@ -78,8 +80,10 @@ TEXT = {
         "en": "March–May and September–November (frost, ice and occasionally snow at the top in winter; "
               "fog can close the road at any time of year)",
     },
-    "start_name": "Lauro Müller, SC-390",
-    "end_name": "Bom Jardim da Serra, SC-390 (km 394)",
+    # Çok dilli (karar 20A, 2026-12-08); yer adlarının yerleşik çevirisi yok, üç dilde özgün ad.
+    "start_name": {"pt": "Lauro Müller, SC-390", "en": "Lauro Müller, SC-390", "tr": "Lauro Müller, SC-390"},
+    "end_name": {"pt": "Bom Jardim da Serra, SC-390 (km 394)", "en": "Bom Jardim da Serra, SC-390 (km 394)",
+                 "tr": "Bom Jardim da Serra, SC-390 (km 394)"},
 }
 DIFFICULTY = "hard"
 
@@ -137,7 +141,7 @@ def build():
     line_km = line_m(full) / 1000.0
     if abs(line_km - length_km) / length_km > 0.02:
         raise RuntimeError(f"pathFull çizgisi {line_km:.2f} km, lengthKm {length_km} ile ±%2 dışında")
-    path = douglas_peucker(full, DP_TOLERANCE_M)
+    path = simplify_path(full, length_km)
     assert path[0] == full[0] and path[-1] == full[-1]
     return {"pathFull": full, "path": path, "lengthKm": length_km, "lineKm": line_km, "steps": steps,
             "snapM": [round(x, 1) for x in snap], "dev": max_dist_to_line(path, full)}
@@ -153,8 +157,8 @@ def route_record(g, verification):
         "lengthKm": g["lengthKm"],
         "difficulty": DIFFICULTY,
         "bestSeason": TEXT["bestSeason"],
-        "start": {"name": TEXT["start_name"], "lat": full[0][1], "lon": full[0][0]},
-        "end": {"name": TEXT["end_name"], "lat": full[-1][1], "lon": full[-1][0]},
+        "start": {"name": dict(TEXT["start_name"]), "lat": full[0][1], "lon": full[0][0]},
+        "end": {"name": dict(TEXT["end_name"]), "lat": full[-1][1], "lon": full[-1][0]},
         "path": {"type": "LineString", "coordinates": path},
         "pathFull": {"type": "LineString", "coordinates": full},
         "verification": verification,
