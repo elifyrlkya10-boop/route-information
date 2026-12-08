@@ -1,6 +1,6 @@
 # Kararlar
 
-Son güncelleme: 4 Kasım 2026.
+Son güncelleme: 8 Aralık 2026.
 
 ## Verilen kararlar (kullanıcı, 4 Kasım 2026)
 
@@ -31,7 +31,35 @@ Uygulama sırası (aynı dosyaya iki ajan yazmayacak):
   geometrisi değişince fotoğraf testleri (`approachPoint` çizgiye < 5 m) yeniden hesap yapılmadan kırmızı kalır ve commit edilemez.
   Bu yüzden ikisi aynı gecenin Aşama 2'sine alındı; sıralı çalıştıkları için aynı dosyaya aynı anda yazılmıyor.
 
-## Yeni kararlar (5 Kasım 2026 gecesinden itibaren çıktı, cevap bekliyor)
+## Verilen kararlar (kullanıcı, 8 Aralık 2026)
+
+Kullanıcının cevabı: "hepsi önerilen". 16'nın önerilen seçeneği olmadığı için o soru açık kalıyor. Buna göre:
+
+| # | Konu | Karar |
+|---|---|---|
+| 12 | Cendere Köprüsü fotoğraf noktası | **A** — "bu rotadan erişilmiyor" kalır; sesli bildirilmez (şu anki durum) |
+| 13 | Tekir Yaylası fotoğraf noktası | **A** — OSM'deki gerçek bir otopark/yol noktasına taşınacak |
+| 14 | Tehlike `source`/`verification` | **A** — şemada da zorunlu olacak |
+| 15 | `verification` alanı olmayan tehlike | **A** — doğrulanmamış sayılır, temkinli okunur |
+| 16 | Ticari kullanım soruları | **açık** — önerilen seçeneği yok; kullanıcının kısa cevabı bekleniyor |
+| 17 | Nemrut Cendere varyantı | **A** — Karadut güzergâhı kalır (şu anki durum) |
+| 18 | Yan rüzgâr uyarısı | **A** — yan rüzgâr ≥ 30 km/sa ya da hamlenin yan bileşeni ≥ 45 km/sa → "dikkat" + sesli uyarı |
+| 19 | el/es/pt metinleri | **A** — ana dili o dil olan biri kontrol edene kadar "doğrulanmalı"; hava uyarılarına el/es/pt kontrolden sonra |
+| 20 | Türkçe ülke/yer adları | **A** — ülke ve bölge adlarına `tr`; başlangıç/bitiş adları çok dilli (`name{lang}`) |
+| 21 | Kısa rotalarda harita çizgisi | **A** — kısa rotalarda (ör. < 15 km) daha küçük tolerans (ör. 50 m) |
+| 22 | Kemaliye bitiş adı | **A** — "Kemaliyeliler Taş Yolu – Kemaliye–Divriği yolu kavşağı" (EN: "Stone Road – Kemaliye–Divriği road junction") |
+| 23 | "Yaklaşık rota" kuralı | **A** — tek kural: "doğrulanmalı" ya da yalnız sadeleştirilmiş çizgi → üç modülde de yaklaşık |
+| 24 | Benzinlik süzme | **A** — `Poi`'ye `access` ve yakıt türü; özel ve benzin satmayanlar çıkarılır |
+| 25 | Uzun benzinlik boşluğu uyarısı | **A** — boşluk eşiği (ör. 40 km) aşarsa rota başında sesli "depoyu doldurun" hatırlatması |
+
+12 ve 17 şu anki durumu onayladığı için veri değişikliği gerektirmez.
+
+Önerilen uygulama sırası (aynı dosyaya iki ajan yazmayacak):
+- 1. gece, Aşama 1: rota-uzmani 20A + 22A (`routes.json` adları) ve 21A (harita çizgisi; `path` değişirse geometryRevision ve bağlı hesaplar).
+- 1. gece, Aşama 2: fotograf-noktalari 13A (+ 21A sonrası yeniden hesap); guvenlik-ve-yakin-cevre 14A + 15A; hava-durumu 18A.
+- 2. gece: 23A (üç modülde tek kural; modül başına ilgili ajan), 24A + 25A (guvenlik-ve-yakin-cevre). 19A metinlerde not olarak duruyor.
+
+## Önceki karar soruları (5 Kasım 2026 gecesinden itibaren çıktı; 8 Aralık'ta cevaplandı, 16 hariç)
 
 Cevap: sohbete `12A 13A ...` yazın ya da "hepsi önerilen gibi".
 
