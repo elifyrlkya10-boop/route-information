@@ -91,7 +91,7 @@ Country   { code, name{lang}, languages[] }
 Region    { id, countryCode, name{lang} }
 Route     { id, regionId, name{lang}, description{lang}, lengthKm,
             difficulty: easy|moderate|hard, bestSeason{lang},
-            start{name, lat, lon}, end{name, lat, lon},
+            start{name{lang}, lat, lon}, end{name{lang}, lat, lon},  (dil anahtarları: ülke dilleri + en + tr; yerleşik çevirisi olmayan yer adı özgün haliyle, Yunanca için Latin yazım)
             path: GeoJSON LineString ([lon,lat]),
             pathFull?: GeoJSON LineString (sadeleştirilmemiş OSRM geometrisi; OSRM'nin yönlendirmediği kesimde OSM way düğüm geometrisi — Nemrut kuyruğu, Kemaliye Taş Yol; uzunluğu lengthKm ile ±%2; map-data.js'e taşınmaz),
             geometryRevision{ date, pathSha256, pathFullSha256 | null },
@@ -126,7 +126,7 @@ Kemaliye Taş Yol çizgisi (OSM'de yol parçaları eksik) ve Saklıkent manzara 
   ürüne geçmeden önce kendi karo sunucusu ya da sağlayıcı gerekir.
 - `lengthKm` yol uzunluğudur (OSRM); `path` sadeleştirilmiş çizgidir ve daha kısadır (fark virajlılığa bağlı; 2026-11 ölçümlerinde en çok Pelion, ~%21,5). Mesafe, varış saati, rota dışı ve
   tehlike hesapları `pathFull ?? path` kullanır; yalnızca `path` olan rotada sonuç yaklaşıktır (`routeApproximate: true`). 2026-11-11'den beri katalogda yalnız `path`'i olan rota yok (Kemaliye'nin `pathFull`'u OSM way geometrisinden üretildi); bu davranış testlerde açıkça ÖRNEK diye işaretli sentetik rotalarla sınanıyor. `pathFull` uzunluğu ile `lengthKm` arasındaki fark %0,2 içinde olmalı ya da yalnız `lengthKm`'nin 1 ondalık yuvarlamasından gelmeli (|fark| ≤ 0,05 km). `routeApproximate` şu an modüllerde farklı hesaplanıyor (karar 23).
-  Harita sadeleştirilmiş `path`'i çizer. Harita listesi ülke › bölge gruplu; metin önce arayüz dilinde, yoksa İngilizcede gösterilir. `path` yöntemi: `pathFull` üzerinde Douglas-Peucker, 200 m tolerans.
+  Harita sadeleştirilmiş `path`'i çizer. Harita listesi ülke › bölge gruplu; metin (başlangıç/bitiş adları dahil) önce arayüz dilinde, yoksa İngilizcede, yoksa ilk dilde gösterilir; tüm ülke ve bölge adlarında `tr` var (karar 20A). `path` yöntemi: `pathFull` üzerinde Douglas-Peucker, 200 m tolerans; `lengthKm` < 15 km olan rotada 50 m (karar 21A, `scripts/reroute_routes.py` > `simplify_path`). İlk 5 Türkiye rotasının `path`'i 2026-11-01 yöntemiyle kaldı.
 - `geometryRevision`: karma = `coordinates` dizisinin `json.dumps(separators=(",",":"))` UTF-8 metninin SHA-256'sı (JS `JSON.stringify` ile aynı);
   hesap `scripts/geometry_revision.py`. Fotoğraf noktaları ve tehlike `extent` kayıtları kopyasını taşır;
   eşitlik kuralı tek yerde, `sameGeometryRevision` (`prototype/hazards.js`): iki karma karşılaştırılır, `date` karşılaştırılmaz.
