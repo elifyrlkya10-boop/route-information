@@ -42,6 +42,10 @@ export const THRESHOLDS = Object.freeze({
   // Herhangi bir örnek noktada, sürücünün varış saatinde:
   coldGearTemp: 5,          // sıcaklık ≤ 5 °C → ?ek=soguk (termal içlik)
   fogGearVisibility: 1000,  // görüş < 1000 m ya da kod 45/48 → ?ek=sis (reflektif yelek / ışıklar açık)
+  // Yan rüzgâr (karar 18A, kullanıcı onayı 8 Aralık 2026). PROJE VARSAYIMI: bir standarda dayanmaz;
+  // deneme sürüşlerinden sonra gözden geçirilecek. Rota yönüne dik bileşen (km/sa); değişken yönlü kesimde uygulanmaz.
+  crosswindCaution: 30,     // ortalama rüzgârın yan bileşeni ≥ 30 → dikkat
+  crossGustCaution: 45,     // hamlenin yan bileşeni ≥ 45 → dikkat
 });
 
 // WMO hava kodları (Open-Meteo weather_code).
@@ -129,7 +133,7 @@ export function sampleRoutePoints(route, n = DEFAULT_SAMPLE_COUNT, { geometry: g
   return out;
 }
 
-// ---- Rüzgâr bileşenleri (yalnızca BİLGİ; sürüş seviyesine etki etmez — yan rüzgâr eşiği kullanıcı onayı bekliyor) ----
+// ---- Rüzgâr bileşenleri (yan bileşen karar 18A ile değerlendirmeye girer: THRESHOLDS.crosswindCaution / crossGustCaution) ----
 /**
  * Rüzgârın rota yönüne göre bileşenleri.
  * @param {number} speedKmh rüzgâr hızı (10 m)
@@ -157,7 +161,8 @@ export function windComponents(speedKmh, fromDeg, bearingDeg) {
  * Yön: route-geometry.js routeBearings (aynı çizgi: points[0].geometry; 200 m pencere), merkezi noktaya en yakın pencere.
  * Yön değişken (R < 0,7; viraj/firkete) ya da tanımsızsa crosswindKmh/headwindKmh/crosswindSide null, bearingVariable true.
  * Rüzgâr hızı ya da yönü yoksa bileşenler null (bearingVariable yine geometriden gelir).
- * Eklenen alanlar: bearingDeg, bearingR, bearingVariable, crosswindKmh, crosswindSide, headwindKmh.
+ * Eklenen alanlar: bearingDeg, bearingR, bearingVariable, crosswindKmh, crosswindSide, headwindKmh,
+ * crossGustKmh (hamlenin yan bileşeni; hamle ortalama rüzgârla aynı yönden varsayılır, yan taraf crosswindSide).
  */
 export function addWindComponents(route, points, { windowM = DEFAULT_BEARING_WINDOW_M } = {}) {
   if (!Array.isArray(points) || points.length === 0) return [];
@@ -179,6 +184,7 @@ export function addWindComponents(route, points, { windowM = DEFAULT_BEARING_WIN
     const variable = b.variable || b.bearingDeg === null;
     const f = p.forecast;
     const c = variable ? null : windComponents(f?.wind_speed_10m, f?.wind_direction_10m, b.bearingDeg);
+    const g = variable ? null : windComponents(f?.wind_gusts_10m, f?.wind_direction_10m, b.bearingDeg);
     return {
       ...p,
       bearingDeg: b.bearingDeg,
@@ -187,6 +193,7 @@ export function addWindComponents(route, points, { windowM = DEFAULT_BEARING_WIN
       crosswindKmh: c ? c.crosswindKmh : null,
       crosswindSide: c ? c.crosswindSide : null,
       headwindKmh: c ? c.headwindKmh : null,
+      crossGustKmh: g ? g.crosswindKmh : null,
     };
   });
 }
@@ -281,6 +288,7 @@ export async function fetchRouteForecast(route, {
 // ---- Değerlendirme ----
 const T = THRESHOLDS;
 const km = (d) => Math.round(d);
+const SIDE_TR = { right: 'sağdan', left: 'soldan' };
 const MSG = {
   no_data: (f, p) => ({ tr: `${km(p.distanceKm)}. km için tahmin yok`, en: `no forecast for km ${km(p.distanceKm)}` }),
   thunder: (f, p) => ({ tr: `${km(p.distanceKm)}. km'de gök gürültülü fırtına`, en: `thunderstorm at km ${km(p.distanceKm)}` }),
@@ -295,6 +303,9 @@ const MSG = {
   fog: (f, p) => ({ tr: `${km(p.distanceKm)}. km'de sis, görüş düşük`, en: `fog and low visibility at km ${km(p.distanceKm)}` }),
   frost: (f, p) => ({ tr: `${km(p.distanceKm)}. km'de don (${Math.round(f.temperature_2m)} °C), yolda buz olabilir`, en: `freezing at km ${km(p.distanceKm)} (${Math.round(f.temperature_2m)} °C), road ice possible` }),
   cold: (f, p) => ({ tr: `${km(p.distanceKm)}. km'de soğuk, ${Math.round(f.temperature_2m)} °C`, en: `cold at km ${km(p.distanceKm)}, ${Math.round(f.temperature_2m)} °C` }),
+  // Karar 18A. Yön ve değer addWindComponents'tan (crosswindSide, crosswindKmh / crossGustKmh).
+  crosswind: (f, p) => ({ tr: `${km(p.distanceKm)}. km'de ${SIDE_TR[p.crosswindSide]} yan rüzgâr, ${Math.round(p.crosswindKmh)} km/sa`, en: `crosswind from the ${p.crosswindSide} at km ${km(p.distanceKm)}, ${Math.round(p.crosswindKmh)} km/h` }),
+  crosswind_gust: (f, p) => ({ tr: `${km(p.distanceKm)}. km'de ${SIDE_TR[p.crosswindSide]} yan rüzgâr hamlesi, ${Math.round(p.crossGustKmh)} km/sa`, en: `crosswind gusts from the ${p.crosswindSide} at km ${km(p.distanceKm)}, ${Math.round(p.crossGustKmh)} km/h` }),
   heat: (f, p) => ({ tr: `${km(p.distanceKm)}. km'de aşırı sıcak, ${Math.round(f.temperature_2m)} °C`, en: `extreme heat at km ${km(p.distanceKm)}, ${Math.round(f.temperature_2m)} °C` }),
 };
 
@@ -318,6 +329,11 @@ function assessPoint(p) {
 
   if (isNum(f.wind_speed_10m) && f.wind_speed_10m >= T.windCaution) add('wind', f.wind_speed_10m >= T.windUnsafe ? 'önerilmez' : 'dikkat');
   if (isNum(f.wind_gusts_10m) && f.wind_gusts_10m >= T.gustCaution) add('gust', f.wind_gusts_10m >= T.gustUnsafe ? 'önerilmez' : 'dikkat');
+  // Yan rüzgâr (karar 18A): en az "dikkat". Değişken yönlü kesimde ya da yön yoksa (bileşen/yan null) uyarı yok.
+  if (!p.bearingVariable && (p.crosswindSide === 'right' || p.crosswindSide === 'left')) {
+    if (isNum(p.crosswindKmh) && p.crosswindKmh >= T.crosswindCaution) add('crosswind', 'dikkat');
+    else if (isNum(p.crossGustKmh) && p.crossGustKmh >= T.crossGustCaution) add('crosswind_gust', 'dikkat');
+  }
   if ((isNum(f.visibility) && f.visibility < T.visibilityCaution) || has(WC.fog, code)) {
     add('fog', isNum(f.visibility) && f.visibility < T.visibilityUnsafe ? 'önerilmez' : 'dikkat');
   }

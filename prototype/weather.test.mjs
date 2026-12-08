@@ -360,7 +360,7 @@ test('checklistUrl: üç koşul açıkça yazılır (?ek=yagmur,-soguk,sis), sor
   assert.equal(checklistUrl('checklist.html'), 'checklist.html');
 });
 
-// ---- Yan / karşı rüzgâr (yalnız bilgi alanı). Rüzgâr değerleri ÖRNEKTİR; rota geometrisi gerçek pathFull. ----
+// ---- Yan / karşı rüzgâr (karar 18A: yan bileşen değerlendirmeye girer). Rüzgâr değerleri ÖRNEKTİR; rota geometrisi gerçek pathFull. ----
 const BEARINGS = routeBearings(ROUTE.pathFull.coordinates);
 // Gerçek pathFull üzerinde düz (R > 0,999) ve değişken (R < 0,7) birer pencere; nokta pencerenin ortasına konur.
 const DUZ = BEARINGS.find((b) => b.R > 0.999 && b.sM > 5000);
@@ -433,11 +433,12 @@ test('fetchRouteForecast: wind_direction_10m istenir, her noktada bilgi alanlar�
   }
 });
 
-test('assessRide: yan rüzgâr alanları seviyeyi ve gerekçeleri değiştirmez (ÖRNEK değerler)', () => {
+test('assessRide: yan rüzgâr yalnız crosswind gerekçesi ekler, diğer gerekçeler aynı kalır (ÖRNEK değerler)', () => {
   const durumlar = [
     {}, { wind_speed_10m: 35 }, { wind_speed_10m: 45 }, { wind_speed_10m: 65, wind_gusts_10m: 80 },
     { temperature_2m: 2, precipitation: 0.3, weather_code: 61 },
   ];
+  const yanKodu = (c) => c === 'crosswind' || c === 'crosswind_gust';
   for (const f of durumlar) {
     const eski = [noktaPencerede(DUZ, f, 0), noktaPencerede(DEGISKEN, f, 1)];
     const yeni = addWindComponents(ROUTE, eski.map((p) => ({ ...p, forecast: { ...p.forecast,
@@ -445,8 +446,81 @@ test('assessRide: yan rüzgâr alanları seviyeyi ve gerekçeleri değiştirmez 
     assert.equal(yeni[0].bearingVariable, false);
     assert.equal(yeni[1].bearingVariable, true);
     const a = assessRide(eski), b = assessRide(yeni);
-    assert.deepEqual(b, a, JSON.stringify(f));
+    assert.deepEqual(b.reasons.filter((r) => !yanKodu(r.code)), a.reasons, JSON.stringify(f));
+    assert.ok(b.reasons.filter((r) => yanKodu(r.code)).every((r) => r.pointIndex === 0), 'değişken kesimde yan rüzgâr uyarısı yok');
+    assert.deepEqual([b.rainExpected, b.coldExpected, b.fogExpected, b.dataMissing], [a.rainExpected, a.coldExpected, a.fogExpected, a.dataMissing]);
   }
+});
+
+// ---- Karar 18A: yan rüzgâr uyarısı. Tüm rüzgâr değerleri ÖRNEKTİR; geometri gerçek İç Anadolu pathFull. ----
+// DUZ penceresinde rüzgâr yola dik geldiğinde yan bileşen ≈ hızın kendisi (sağ: yön + 90°, sol: yön − 90°).
+const yanNokta = (forecast, side = 'right', b = DUZ) => addWindComponents(ROUTE, [noktaPencerede(b, {
+  wind_direction_10m: (b.bearingDeg + (side === 'right' ? 90 : 270)) % 360, ...forecast })])[0];
+
+test('18A: eşikler proje varsayımı olarak THRESHOLDS içinde (30 / 45 km/sa)', () => {
+  assert.equal(THRESHOLDS.crosswindCaution, 30);
+  assert.equal(THRESHOLDS.crossGustCaution, 45);
+});
+
+test('18A: yan rüzgâr eşik altı (29) uygun, eşik üstü (32) dikkat + tr/en metin ve sesli uyarı (ÖRNEK)', () => {
+  const alt = yanNokta({ wind_speed_10m: 29, wind_gusts_10m: 40 });
+  assert.ok(alt.crosswindKmh < 30 && alt.crossGustKmh < 45);
+  assert.equal(assessRide([alt]).level, 'uygun');
+  const ust = yanNokta({ wind_speed_10m: 32, wind_gusts_10m: 40 });
+  assert.ok(Math.abs(ust.crosswindKmh - 32) < 0.1);
+  const a = assessRide([ust]);
+  assert.equal(a.level, 'dikkat');
+  assert.deepEqual(a.reasons.map((r) => r.code), ['crosswind']);
+  const km = Math.round(ust.distanceKm);
+  assert.equal(a.reasons[0].tr, `${km}. km'de sağdan yan rüzgâr, 32 km/sa`);
+  assert.equal(a.reasons[0].en, `crosswind from the right at km ${km}, 32 km/h`);
+  assert.equal(buildWeatherAlert(a, 'tr'), `Dikkat: ${km}. km'de sağdan yan rüzgâr, 32 km/sa.`);
+  assert.equal(buildWeatherAlert(a, 'en'), `Caution: crosswind from the right at km ${km}, 32 km/h.`);
+});
+
+test('18A: tam eşik (30) dikkat; sol taraf "soldan" (ÖRNEK)', () => {
+  const p = yanNokta({ wind_speed_10m: 30.4, wind_gusts_10m: 40 }, 'left');
+  assert.ok(p.crosswindKmh >= 30);
+  assert.equal(p.crosswindSide, 'left');
+  const a = assessRide([p]);
+  assert.equal(a.level, 'dikkat');
+  assert.match(a.reasons[0].tr, /km'de soldan yan rüzgâr, 30 km\/sa$/);
+  assert.match(a.reasons[0].en, /^crosswind from the left at km \d+, 30 km\/h$/);
+});
+
+test('18A: hamlenin yan bileşeni ≥ 45 → dikkat (ortalama yan rüzgâr eşik altında); 44 → uygun (ÖRNEK)', () => {
+  const p = yanNokta({ wind_speed_10m: 20, wind_gusts_10m: 47 }, 'left');
+  assert.ok(p.crosswindKmh < 30 && Math.abs(p.crossGustKmh - 47) < 0.1);
+  const a = assessRide([p]);
+  assert.equal(a.level, 'dikkat');
+  assert.deepEqual(a.reasons.map((r) => r.code), ['crosswind_gust']);
+  const km = Math.round(p.distanceKm);
+  assert.equal(a.reasons[0].tr, `${km}. km'de soldan yan rüzgâr hamlesi, 47 km/sa`);
+  assert.equal(a.reasons[0].en, `crosswind gusts from the left at km ${km}, 47 km/h`);
+  assert.equal(assessRide([yanNokta({ wind_speed_10m: 20, wind_gusts_10m: 44 })]).level, 'uygun');
+  // Hamle yola paralel (önden) ise yan bileşen ≈ 0 → uyarı yok, gust eşiği (50) altında olduğu için uygun.
+  const onden = addWindComponents(ROUTE, [noktaPencerede(DUZ, { wind_speed_10m: 20, wind_gusts_10m: 47, wind_direction_10m: DUZ.bearingDeg })])[0];
+  assert.ok(onden.crossGustKmh < 1);
+  assert.equal(assessRide([onden]).level, 'uygun');
+});
+
+test('18A: ikisi de eşik üstünde → tek gerekçe (ortalama yan rüzgâr); daha ağır seviye korunur (ÖRNEK)', () => {
+  const p = yanNokta({ wind_speed_10m: 35, wind_gusts_10m: 80 });
+  const a = assessRide([p]);
+  assert.equal(a.level, 'önerilmez'); // hamle 80 ≥ 75 → önerilmez; yan rüzgâr seviyeyi düşürmez
+  assert.deepEqual(a.reasons.map((r) => [r.code, r.level]), [['gust', 'önerilmez'], ['crosswind', 'dikkat']]);
+});
+
+test('18A: değişken kesimde (bileşen null) ve rüzgâr yönü yokken uyarı yok (ÖRNEK)', () => {
+  const p = yanNokta({ wind_speed_10m: 45, wind_gusts_10m: 60 }, 'right', DEGISKEN);
+  assert.equal(p.bearingVariable, true);
+  assert.equal(p.crossGustKmh, null);
+  assert.ok(!assessRide([p]).reasons.some((r) => r.code.startsWith('crosswind')));
+  const yonsuz = addWindComponents(ROUTE, [noktaPencerede(DUZ, { wind_speed_10m: 45, wind_gusts_10m: 60 })])[0];
+  assert.equal(yonsuz.crosswindKmh, null);
+  assert.ok(!assessRide([yonsuz]).reasons.some((r) => r.code.startsWith('crosswind')));
+  // addWindComponents'tan geçmemiş nokta (alan yok) da uyarı üretmez.
+  assert.ok(!assessRide([ornekNokta({ wind_speed_10m: 45, wind_gusts_10m: 60 })]).reasons.some((r) => r.code.startsWith('crosswind')));
 });
 
 // ---- gr-thessalia-01 (Pelion, ilk Yunanistan rotası; rota-uzmani 2026-11-07). Hava değerleri ÖRNEKTİR; geometri gerçek pathFull. ----
@@ -612,8 +686,12 @@ test('Sierra de Grazalema: iniş firketesi ve A-372 düz kesiminde yan rüzgâr;
   assert.equal(q.bearingVariable, false);
   assert.ok(Math.abs(q.crosswindKmh - 35) < 0.1 && Math.abs(q.headwindKmh) < 1, `yan ${q.crosswindKmh}, karşı ${q.headwindKmh}`);
   assert.equal(q.crosswindSide, 'right');
-  // Yan rüzgâr yalnız bilgi (karar 18 cevap bekliyor): 35 km/sa yan rüzgâr seviyeyi değiştirmez.
-  assert.equal(assessRide([q]).level, 'uygun');
+  // Karar 18A: 35 km/sa yan rüzgâr (≥ 30) → dikkat, sağdan.
+  const aq = assessRide([q]);
+  assert.equal(aq.level, 'dikkat');
+  assert.deepEqual(aq.reasons.map((r) => r.code), ['crosswind']);
+  assert.match(aq.reasons[0].tr, /km'de sağdan yan rüzgâr, 35 km\/sa$/);
+  assert.equal(assessRide([p]).level, 'uygun', 'firkete (değişken) kesiminde yan rüzgâr uyarısı yok');
   // ÖRNEK kış senaryosu (bestSeason: "en invierno puede haber hielo"): 4. örnek nokta (km ~19, CA-9104 tırmanışı,
   // Puerto de las Palomas'a ~1,4 km) 1 °C ve yağış.
   const f = sahteFetch((ptsQ) => ornekOpenMeteoYaniti(ptsQ, {
@@ -737,8 +815,12 @@ test('Rio do Rastro: serra firketesi ve batıya giden plato düz kesiminde güne
   const beklenenYan = 35 * Math.abs(Math.sin(((180 - duz.bearingDeg) * Math.PI) / 180));
   assert.ok(Math.abs(q.crosswindKmh - beklenenYan) < 1e-9 && q.crosswindKmh > 30, `yan ${q.crosswindKmh}`);
   assert.ok(Math.abs(q.headwindKmh) < 10, `karşı ${q.headwindKmh}`);
-  // Yan rüzgâr yalnız bilgi (karar 18 cevap bekliyor): ~35 km/sa yan rüzgâr seviyeyi değiştirmez.
-  assert.equal(assessRide([q]).level, 'uygun');
+  // Karar 18A: > 30 km/sa yan rüzgâr → dikkat; güneyden, batıya giderken "soldan".
+  const aq = assessRide([q]);
+  assert.equal(aq.level, 'dikkat');
+  assert.match(aq.reasons[0].en, /^crosswind from the left at km \d+, \d+ km\/h$/);
+  assert.match(aq.reasons[0].tr, /km'de soldan yan rüzgâr, \d+ km\/sa$/);
+  assert.equal(assessRide([p]).level, 'uygun', 'serra firketesinde (değişken) yan rüzgâr uyarısı yok');
   // ÖRNEK senaryo (bestSeason: "neblina pode fechar a estrada em qualquer época"; kışın geada/gelo): 6 örnek noktadan
   // 4.'sü (km ~19,0, serra) yoğun sis, 150 m görüş; 5.'si (km ~25,3, plato) 2 °C ve yağış.
   const f = sahteFetch((ptsQ) => ornekOpenMeteoYaniti(ptsQ, {

@@ -59,3 +59,4 @@ tarih,baslangic,bitis,ajan,sure_sn,arac_kullanimi,token,durum,is
 2026-11-13,02:14:43,02:33:00,guvenlik-ve-yakin-cevre,1096.6,25,134322,tamamlandi,"Rota boyunca benzinlik boşluğu: fuelGapsAlongRoute ve OSM araştırma notu"
 2026-12-08,15:35:38,15:43:00,rota-uzmani,441.1,43,165283,tamamlandi,"Kararlar 20A/21A/22A: Türkçe adlar, çok dilli başlangıç/bitiş, kısa rota çizgisi"
 2026-12-08,15:43:17,15:47:00,fotograf-noktalari,222.8,10,76480,tamamlandi,Kemaliye fotoğraf noktası yeni geometryRevision'a bağlandı
+2026-12-09,02:14:39,02:16:00,hava-durumu,80.6,9,99712,tamamlandi,"Karar 18A: yan rüzgâr ve hamle uyarısı (dikkat, sesli metin)"
