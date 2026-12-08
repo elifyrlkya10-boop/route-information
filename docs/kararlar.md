@@ -33,7 +33,7 @@ Uygulama sırası (aynı dosyaya iki ajan yazmayacak):
 
 ## Verilen kararlar (kullanıcı, 8 Aralık 2026)
 
-Kullanıcının cevabı: "hepsi önerilen". 16'nın önerilen seçeneği olmadığı için o soru açık kalıyor. Buna göre:
+Kullanıcının cevabı: "hepsi önerilen"; 16 için ayrıca kısa cevap verdi. Buna göre:
 
 | # | Konu | Karar |
 |---|---|---|
@@ -41,7 +41,7 @@ Kullanıcının cevabı: "hepsi önerilen". 16'nın önerilen seçeneği olmadı
 | 13 | Tekir Yaylası fotoğraf noktası | **A** — OSM'deki gerçek bir otopark/yol noktasına taşınacak |
 | 14 | Tehlike `source`/`verification` | **A** — şemada da zorunlu olacak |
 | 15 | `verification` alanı olmayan tehlike | **A** — doğrulanmamış sayılır, temkinli okunur |
-| 16 | Ticari kullanım soruları | **açık** — önerilen seçeneği yok; kullanıcının kısa cevabı bekleniyor |
+| 16 | Ticari kullanım soruları | Kullanıcının cevabı (8 Aralık): **gelir modeli ücretsiz**; **çevrimdışı harita gerekli**; başlangıçta **ayda ~50 kullanıcı**. Sonuçları aşağıda (16 notu) ve karar 26'da. |
 | 17 | Nemrut Cendere varyantı | **A** — Karadut güzergâhı kalır (şu anki durum) |
 | 18 | Yan rüzgâr uyarısı | **A** — yan rüzgâr ≥ 30 km/sa ya da hamlenin yan bileşeni ≥ 45 km/sa → "dikkat" + sesli uyarı |
 | 19 | el/es/pt metinleri | **A** — ana dili o dil olan biri kontrol edene kadar "doğrulanmalı"; hava uyarılarına el/es/pt kontrolden sonra |
@@ -53,6 +53,15 @@ Kullanıcının cevabı: "hepsi önerilen". 16'nın önerilen seçeneği olmadı
 | 25 | Uzun benzinlik boşluğu uyarısı | **A** — boşluk eşiği (ör. 40 km) aşarsa rota başında sesli "depoyu doldurun" hatırlatması |
 
 12 ve 17 şu anki durumu onayladığı için veri değişikliği gerektirmez.
+
+16 notu ([araştırmaya](arastirma/ticari-kullanim.md) göre sonuçlar):
+- **Hava verisi:** Uygulama ücretsiz (abonelik ve reklam yok) olduğu sürece Open-Meteo'nun ücretsiz API'si kullanılabilir; atıf (CC BY 4.0) gösterilmeli. İleride abonelik ya da reklam eklenirse ücretli API'ye geçmek gerekir.
+- **Harita karoları:** Çevrimdışı harita gerektiği için `tile.openstreetmap.org` üründe kullanılamaz (OSMF politikası çevrimdışı kullanımı ve toplu indirmeyi yasaklıyor). Prototipte kalabilir; ürüne geçmeden değiştirilmeli (karar 26).
+- **Ölçek:** Ayda ~50 kullanıcı her iki servis için de çok küçük; ücretli plan gerekmiyor.
+
+**26. Çevrimdışı harita kaynağı** (8 Aralık'ta eklendi; 16'nın cevabından çıktı, cevap bekliyor).
+- **A** — Protomaps PMTiles: rotaların bulunduğu bölgelerin kesiti tek dosya olarak kendi depolamamızda tutulsun; aynı dosya uygulamada çevrimdışı paket olarak indirilsin. Lisans OSM atfıyla serbest; küçük bir statik dosya barındırma (ör. bulut depolama) gerekir. **(önerilen: araştırmanın çevrimdışı için önerisi)**
+- **B** — OpenFreeMap: ücretsiz ve sunucu gerektirmez, ama çevrimdışı indirme en fazla 3.000 karo / 50 MB ile sınırlı ve hizmet garantisi yok.
 
 Önerilen uygulama sırası (aynı dosyaya iki ajan yazmayacak):
 - 1. gece, Aşama 1: rota-uzmani 20A + 22A (`routes.json` adları) ve 21A (harita çizgisi; `path` değişirse geometryRevision ve bağlı hesaplar).
