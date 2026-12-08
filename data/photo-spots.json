@@ -93,16 +93,17 @@
     {
       "id": "ps-tr-ic-anadolu-01-02",
       "routeId": "tr-ic-anadolu-01",
-      "location": { "lat": 38.54961, "lon": 35.54126 },
-      "title": { "tr": "Tekir Yaylası", "en": "Tekir Plateau" },
+      "location": { "lat": 38.54203, "lon": 35.52799 },
+      "title": { "tr": "Tekir Yaylası (Tekir Kapı)", "en": "Tekir Plateau (Tekir Gate)" },
       "description": { "tr": "~2150 m'de, Erciyes'in güney yamacındaki geniş yayla; zirve ve volkanik yamaçlar yakın plan.", "en": "Broad plateau at ~2,150 m on Erciyes' southern flank, with close views of the summit and volcanic slopes." },
       "safeStop": true,
-      "safeStopInfo": { "tr": "Tekir Kapı tesislerinde geniş otopark var; kışın kar zinciri/kapalı yol durumunu kontrol edin.", "en": "Large car park at the Tekir Gate facilities; check winter road closures/chain requirements." },
+      "safeStopInfo": { "tr": "Nokta, Tekir Kapı tesislerindeki açık otoparktır; manzara için otoparkta durun. Kışın kar zinciri/kapalı yol durumunu kontrol edin.", "en": "The spot is the open car park at the Tekir Gate facilities; stop there for the view. Check winter road closures/chain requirements." },
       "notifyRadiusM": 1000,
-      "approachPoint": { "lat": 38.55054, "lon": 35.53907 },
-      "detourKm": 0.2,
+      "approachPoint": { "lat": 38.54192, "lon": 35.52756 },
+      "detourKm": 0.0,
+      "detourRoadKm": 0.0,
       "geometryRevision": { "date": "2026-11-05", "pathSha256": "486087ad6d7b44a6841e7e7c320061903ae36cd9cabf48931a86d797b50c31ff", "pathFullSha256": "4d33b887f775b3189acf4c1d0d576a39bf7def64c76be718c53640a5f5ae5603" },
-      "verification": { "status": "doğrulandı", "notes": "Koordinat OpenStreetMap'teki adlı yerle eşleşiyor ve yola erişilebilir (OSRM nearest), 2026-11-01. Sahada ayrıca kontrol edilecekler: otopark/güvenli durma yeri ve manzara açısı. Önceki not: Konum OSM'deki Tekir Yaylası noktasına taşındı (önceki koordinat ~6,4 km uzaktaydı). Kaynak: OpenStreetMap/Nominatim (2026-11-01). Koordinat yaklaşık (Tekir Kapı civarı). Bildirim noktası (approachPoint): noktadan gelen yolun rota çizgisine katıldığı kavşak (OSRM, hedef: en yakın yer; OSRM noktayı 217 m ötedeki yola bağladı); bildirim (notifyRadiusM=1000 m) bu noktanın çevresinde tetiklenir. Gerçek yol mesafesi bulunamadı, detourRoadKm yazılmadı; sesli bildirim kuş uçuşu detourKm'i söyler. detourKm=0,2 km rotadan noktaya kuş uçuşu en kısa mesafedir. Çizgi: pathFull; geometryRevision rotadakinin kopyasıdır (scripts/compute_photo_approach.py)." }
+      "verification": { "status": "doğrulanmalı", "notes": "Karar 13A (2026-12-09): nokta, OSM'deki Tekir Yaylası yer noktasından (node 5186296088; en yakın yola ~217 m, yol mesafesi hesaplanamıyordu) ~1,4 km batıdaki Tekir Kapı açık otoparkına taşındı: OSM way 531483034 (amenity=parking, parking=surface, ~6.400 m²), koordinat alanın ağırlık merkezi. Kaynak: OpenStreetMap API 0.6 (erişim 2026-12-09). Doğrulanmalı: otoparkın kullanımda/erişilebilir olduğu ve buradan Erciyes manzarası sahada kontrol edilecek. Bildirim noktası (approachPoint): noktadan gelen yolun rota çizgisine katıldığı kavşak (OSRM, hedef: en yakın yer; OSRM noktayı 39 m ötedeki yola bağladı); bildirim (notifyRadiusM=1000 m) bu noktanın çevresinde tetiklenir. detourRoadKm=0,0 km bu kavşaktan noktaya gerçek yol mesafesidir (tek yön; OSRM sürüş profili, router.project-osrm.org, 2026-12-09); sesli bildirim bunu söyler. detourKm=0,0 km rotadan noktaya kuş uçuşu en kısa mesafedir. Çizgi: pathFull; geometryRevision rotadakinin kopyasıdır (scripts/compute_photo_approach.py)." }
     },
     {
       "id": "ps-tr-karadeniz-01-01",

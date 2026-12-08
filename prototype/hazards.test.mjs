@@ -9,7 +9,7 @@ import {
   buildOverpassQuery, parseOverpassResponse, fetchNearbyPois,
   projectOnRoute, routeLengthMeters, hazardsAheadOnRoute, createAlertTracker,
   routeLine, defaultHazardFilter, orderAnnouncements, SKIP_REASONS,
-  SOURCE_KINDS, VERIFICATION_STATUSES, HAZARD_STATUS_UNVERIFIED, isHazardUnverified, extentRevisionStatus,
+  SOURCE_KINDS, VERIFICATION_STATUSES, HAZARD_STATUS_UNVERIFIED, HAZARD_STATUS_VERIFIED, HAZARD_REAL_REQUIRED_KEYS, isHazardUnverified, extentRevisionStatus,
   sameGeometryRevision, fuelGapsAlongRoute,
 } from './hazards.js';
 
@@ -30,6 +30,8 @@ const ornekHazard = (over = {}) => ({
   isSample: true,
   ...over,
 });
+// Mesafe/dil metni testleri için: verification 'doğrulandı' (kesin dil). verification yoksa temkinli okunur (15A).
+const dogrulanmis = (over = {}) => ornekHazard({ verification: { status: 'doğrulandı' }, ...over });
 
 test('şema ile modül sabitleri tutarlı', () => {
   const schema = JSON.parse(readFileSync(new URL('../data/hazards.schema.json', import.meta.url), 'utf8'));
@@ -90,13 +92,13 @@ test('yarıçap içindeki tehlikeler yakından uzağa sıralanır', () => {
 });
 
 test('sesli uyarı metni tr/en', () => {
-  assert.equal(buildVoiceAlert(ornekHazard(), 222, 'tr'), 'Dikkat, 200 metre mesafede taşlı yol.');
-  assert.equal(buildVoiceAlert(ornekHazard({ type: 'sharp_curve' }), 1530, 'en'), 'Caution, sharp curve in 1.5 kilometers.');
-  assert.equal(buildVoiceAlert(ornekHazard({ type: 'steep_grade' }), 1530, 'tr'), 'Dikkat, 1,5 kilometre mesafede dik eğim.');
-  assert.equal(buildVoiceAlert(ornekHazard({ type: 'roadwork' }), 20, 'en'), 'Caution, roadwork right here.');
-  assert.equal(buildVoiceAlert(ornekHazard(), 990, 'en'), 'Caution, gravel road in 1 kilometer.');
+  assert.equal(buildVoiceAlert(dogrulanmis(), 222, 'tr'), 'Dikkat, 200 metre mesafede taşlı yol.');
+  assert.equal(buildVoiceAlert(dogrulanmis({ type: 'sharp_curve' }), 1530, 'en'), 'Caution, sharp curve in 1.5 kilometers.');
+  assert.equal(buildVoiceAlert(dogrulanmis({ type: 'steep_grade' }), 1530, 'tr'), 'Dikkat, 1,5 kilometre mesafede dik eğim.');
+  assert.equal(buildVoiceAlert(dogrulanmis({ type: 'roadwork' }), 20, 'en'), 'Caution, roadwork right here.');
+  assert.equal(buildVoiceAlert(dogrulanmis(), 990, 'en'), 'Caution, gravel road in 1 kilometer.');
   // Desteklenmeyen dil -> İngilizce yedek
-  assert.match(buildVoiceAlert(ornekHazard(), 300, 'el'), /^Caution/);
+  assert.match(buildVoiceAlert(dogrulanmis(), 300, 'el'), /^Caution/);
 });
 
 test('Overpass sorgusu doğru etiketleri içerir', () => {
@@ -434,16 +436,16 @@ test('filter ve getLocation: varsayılan süzgeç korunur, başka kayıt türler
 
 test('sesli uyarı: yön bilgisi varsa "ileride" / "ahead"', () => {
   const o = { ahead: true };
-  assert.equal(buildVoiceAlert(ornekHazard(), 300, 'tr', o), 'Dikkat, 300 metre ileride taşlı yol.');
-  assert.equal(buildVoiceAlert(ornekHazard(), 300, 'en', o), 'Caution, gravel road 300 meters ahead.');
-  assert.equal(buildVoiceAlert(ornekHazard({ type: 'sharp_curve' }), 1530, 'tr', o), 'Dikkat, 1,5 kilometre ileride keskin viraj.');
-  assert.equal(buildVoiceAlert(ornekHazard({ type: 'sharp_curve' }), 1530, 'en', o), 'Caution, sharp curve 1.5 kilometers ahead.');
-  assert.equal(buildVoiceAlert(ornekHazard({ type: 'roadwork' }), 990, 'tr', o), 'Dikkat, 1 kilometre ileride yol çalışması.');
-  assert.equal(buildVoiceAlert(ornekHazard({ type: 'roadwork' }), 1020, 'en', o), 'Caution, roadwork 1 kilometer ahead.');
-  assert.equal(buildVoiceAlert(ornekHazard(), 20, 'tr', o), 'Dikkat, çok yakında taşlı yol.');
+  assert.equal(buildVoiceAlert(dogrulanmis(), 300, 'tr', o), 'Dikkat, 300 metre ileride taşlı yol.');
+  assert.equal(buildVoiceAlert(dogrulanmis(), 300, 'en', o), 'Caution, gravel road 300 meters ahead.');
+  assert.equal(buildVoiceAlert(dogrulanmis({ type: 'sharp_curve' }), 1530, 'tr', o), 'Dikkat, 1,5 kilometre ileride keskin viraj.');
+  assert.equal(buildVoiceAlert(dogrulanmis({ type: 'sharp_curve' }), 1530, 'en', o), 'Caution, sharp curve 1.5 kilometers ahead.');
+  assert.equal(buildVoiceAlert(dogrulanmis({ type: 'roadwork' }), 990, 'tr', o), 'Dikkat, 1 kilometre ileride yol çalışması.');
+  assert.equal(buildVoiceAlert(dogrulanmis({ type: 'roadwork' }), 1020, 'en', o), 'Caution, roadwork 1 kilometer ahead.');
+  assert.equal(buildVoiceAlert(dogrulanmis(), 20, 'tr', o), 'Dikkat, çok yakında taşlı yol.');
   // Yön bilgisi yoksa eski metin (kuş uçuşu)
-  assert.equal(buildVoiceAlert(ornekHazard(), 300, 'tr'), 'Dikkat, 300 metre mesafede taşlı yol.');
-  assert.equal(buildVoiceAlert(ornekHazard(), 300, 'en', { ahead: false }), 'Caution, gravel road in 300 meters.');
+  assert.equal(buildVoiceAlert(dogrulanmis(), 300, 'tr'), 'Dikkat, 300 metre mesafede taşlı yol.');
+  assert.equal(buildVoiceAlert(dogrulanmis(), 300, 'en', { ahead: false }), 'Caution, gravel road in 300 meters.');
 });
 
 test('orderAnnouncements: önce tehlike, sonra fotoğraf; tür içinde yakın olan önce', () => {
@@ -617,18 +619,43 @@ const ornek7B = (over = {}) => ornekHazard({
   ...over,
 });
 
-test('şema: source/verification/extent isteğe bağlı ve modül sabitleriyle tutarlı', () => {
+test('şema: source/verification/extent üst düzeyde isteğe bağlı, gerçek kayıtta source+verification zorunlu (14A)', () => {
   const schema = JSON.parse(readFileSync(new URL('../data/hazards.schema.json', import.meta.url), 'utf8'));
   for (const k of ['source', 'verification', 'extent']) {
     assert.ok(schema.properties[k], k);
-    assert.ok(!schema.required.includes(k), `${k} zorunlu olmamalı (geriye uyum)`);
+    assert.ok(!schema.required.includes(k), `${k} üst düzeyde zorunlu olmamalı (örnek kayıtlar için)`);
   }
+  // 14A: isSample=false ise source ve verification zorunlu (validateHazard ile aynı kural).
+  assert.deepEqual(schema.allOf, [{
+    if: { properties: { isSample: { const: false } }, required: ['isSample'] },
+    then: { required: [...HAZARD_REAL_REQUIRED_KEYS] },
+  }]);
+  assert.deepEqual([...HAZARD_REAL_REQUIRED_KEYS], ['source', 'verification']);
   assert.deepEqual(schema.properties.source.properties.kind.enum, [...SOURCE_KINDS]);
   assert.deepEqual(schema.properties.verification.properties.status.enum, [...VERIFICATION_STATUSES]);
   assert.ok(VERIFICATION_STATUSES.includes(HAZARD_STATUS_UNVERIFIED));
   assert.deepEqual(Object.keys(schema.properties.extent.properties.geometryRevision.properties), ['date', 'pathSha256', 'pathFullSha256']);
-  // Eski biçimdeki kayıt (yeni alanlar yok) hâlâ geçerli.
+  // Örnek kayıt (isSample=true) yeni alanlar olmadan hâlâ geçerli.
   assert.deepEqual(validateHazard(ornekHazard()), { valid: true, errors: [] });
+});
+
+test('14A: gerçek kayıtta (isSample=false) source ve verification zorunlu; şema ile validateHazard aynı kural', () => {
+  // Kayıtlar ÖRNEKTİR; isSample=false yalnızca kuralı sınamak içindir, data/hazards.json'a eklenmez.
+  const gercekBicim = (over = {}) => ornek7B({ isSample: false, ...over });
+  assert.deepEqual(validateHazard(gercekBicim()), { valid: true, errors: [] });
+  const { source, ...kaynaksiz } = gercekBicim();
+  const { verification, ...dogrulamasiz } = gercekBicim();
+  const { source: _s, verification: _v, ...ikisizde } = gercekBicim();
+  assert.deepEqual(validateHazard(kaynaksiz).errors, ['source: gerçek kayıtta (isSample=false) zorunlu (karar 14A)']);
+  assert.deepEqual(validateHazard(dogrulamasiz).errors, ['verification: gerçek kayıtta (isSample=false) zorunlu (karar 14A)']);
+  assert.equal(validateHazard(ikisizde).errors.length, 2);
+  // Eksik alanlı gerçek kayıt ileriye bakışta 'filter' ile atlanır (sürücüye okunmaz).
+  assert.equal(defaultHazardFilter(kaynaksiz), false);
+  assert.equal(defaultHazardFilter(gercekBicim()), true);
+  // isSample=true: zorunlu değil. isSample yok/bozuksa yalnız isSample hatası (if koşulu tutmaz; şemadaki const false gibi).
+  assert.ok(validateHazard(ornekHazard()).valid);
+  const { isSample, ...isSamplesiz } = ornekHazard();
+  assert.deepEqual(validateHazard(isSamplesiz).errors, ['isSample: zorunlu alan eksik']);
 });
 
 test('validateHazard: geçerli source/verification/extent kabul edilir', () => {
@@ -673,7 +700,7 @@ test('validateHazard: hatalı source/verification/extent yakalanır', () => {
   assert.equal(defaultHazardFilter(ornek7B({ verification: { status: 'belki' } }), { includeSamples: true }), false);
 });
 
-test('8A: doğrulanmalı kayıt temkinli metinle okunur; doğrulandı ve eski kayıt aynı metinle', () => {
+test('8A/15A: doğrulanmalı ve verification olmayan kayıt temkinli metinle okunur; yalnız doğrulandı kesin dille', () => {
   const u = ornek7B();
   assert.equal(isHazardUnverified(u), true);
   assert.equal(buildVoiceAlert(u, 300, 'tr', { ahead: true }), 'Dikkat, 300 metre ileride olası taşlı yol.');
@@ -684,8 +711,19 @@ test('8A: doğrulanmalı kayıt temkinli metinle okunur; doğrulandı ve eski ka
   const v = ornek7B({ verification: { status: 'doğrulandı', checkedAt: '2026-11-05T10:00:00Z' } });
   assert.equal(isHazardUnverified(v), false);
   assert.equal(buildVoiceAlert(v, 300, 'tr', { ahead: true }), 'Dikkat, 300 metre ileride taşlı yol.');
-  assert.equal(isHazardUnverified(ornekHazard()), false);
-  assert.equal(buildVoiceAlert(ornekHazard(), 300, 'en', { ahead: true }), 'Caution, gravel road 300 meters ahead.');
+  // 15A: verification alanı yok -> doğrulanmamış, temkinli (sesli ve metin aynı cümle).
+  const eski = ornekHazard();
+  assert.ok(!('verification' in eski));
+  assert.equal(isHazardUnverified(eski), true);
+  assert.equal(buildVoiceAlert(eski, 300, 'tr', { ahead: true }), 'Dikkat, 300 metre ileride olası taşlı yol.');
+  assert.equal(buildVoiceAlert(eski, 300, 'en', { ahead: true }), 'Caution, possible gravel road 300 meters ahead.');
+  assert.equal(buildVoiceAlert({ ...eski, type: 'sharp_curve' }, 1530, 'tr'), 'Dikkat, 1,5 kilometre mesafede olası keskin viraj.');
+  // Bozuk/eksik verification da kesin dile geçirmez.
+  assert.equal(isHazardUnverified(ornekHazard({ verification: {} })), true);
+  assert.equal(isHazardUnverified(ornekHazard({ verification: null })), true);
+  assert.equal(isHazardUnverified(null), true);
+  assert.equal(HAZARD_STATUS_VERIFIED, 'doğrulandı');
+  assert.ok(VERIFICATION_STATUSES.includes(HAZARD_STATUS_VERIFIED));
 });
 
 test('extentRevisionStatus: rotanın geometryRevision karmasıyla eskime kontrolü (gerçek routes.json)', () => {

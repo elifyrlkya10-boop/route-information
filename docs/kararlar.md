@@ -37,13 +37,13 @@ Kullanıcının cevabı: "hepsi önerilen"; 16 için ayrıca kısa cevap verdi. 
 
 | # | Konu | Karar |
 |---|---|---|
-| 12 | Cendere Köprüsü fotoğraf noktası | **A** — "bu rotadan erişilmiyor" kalır; sesli bildirilmez (şu anki durum) |
-| 13 | Tekir Yaylası fotoğraf noktası | **A** — OSM'deki gerçek bir otopark/yol noktasına taşınacak |
-| 14 | Tehlike `source`/`verification` | **A** — şemada da zorunlu olacak |
-| 15 | `verification` alanı olmayan tehlike | **A** — doğrulanmamış sayılır, temkinli okunur |
+| 12 | Cendere Köprüsü fotoğraf noktası | **A** — "bu rotadan erişilmiyor" kalır; sesli bildirilmez (şu anki durum) — **uygulandı** (değişiklik gerekmedi) |
+| 13 | Tekir Yaylası fotoğraf noktası | **A** — OSM'deki gerçek bir otopark/yol noktasına taşınacak — **uygulandı (2026-12-09)**: `ps-tr-ic-anadolu-01-02` Tekir Kapı otoparkına (OSM way 531483034) taşındı, `detourRoadKm` 0,0; doğrulanmalı |
+| 14 | Tehlike `source`/`verification` | **A** — şemada da zorunlu olacak — **uygulandı (2026-12-09)**: gerçek kayıtta (`isSample: false`) zorunlu; ÖRNEK kayıtlarda isteğe bağlı |
+| 15 | `verification` alanı olmayan tehlike | **A** — doğrulanmamış sayılır, temkinli okunur — **uygulandı (2026-12-09)**: yalnız `doğrulandı` kesin dille okunur |
 | 16 | Ticari kullanım soruları | Kullanıcının cevabı (8 Aralık): **gelir modeli ücretsiz**; **çevrimdışı harita gerekli**; başlangıçta **ayda ~50 kullanıcı**. Sonuçları aşağıda (16 notu) ve karar 26'da. |
-| 17 | Nemrut Cendere varyantı | **A** — Karadut güzergâhı kalır (şu anki durum) |
-| 18 | Yan rüzgâr uyarısı | **A** — yan rüzgâr ≥ 30 km/sa ya da hamlenin yan bileşeni ≥ 45 km/sa → "dikkat" + sesli uyarı |
+| 17 | Nemrut Cendere varyantı | **A** — Karadut güzergâhı kalır (şu anki durum) — **uygulandı** (değişiklik gerekmedi) |
+| 18 | Yan rüzgâr uyarısı | **A** — yan rüzgâr ≥ 30 km/sa ya da hamlenin yan bileşeni ≥ 45 km/sa → "dikkat" + sesli uyarı — **uygulandı (2026-12-09)**: gerekçe kodları `crosswind`, `crosswind_gust`; metinler tr + en |
 | 19 | el/es/pt metinleri | **A** — ana dili o dil olan biri kontrol edene kadar "doğrulanmalı"; hava uyarılarına el/es/pt kontrolden sonra |
 | 20 | Türkçe ülke/yer adları | **A** — ülke ve bölge adlarına `tr`; başlangıç/bitiş adları çok dilli (`name{lang}`) — **uygulandı (2026-12-08)** |
 | 21 | Kısa rotalarda harita çizgisi | **A** — kısa rotalarda (ör. < 15 km) daha küçük tolerans (ör. 50 m) — **uygulandı (2026-12-08)**: < 15 km → 50 m; Kemaliye çizgisi 4 → 22 nokta |

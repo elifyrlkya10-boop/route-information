@@ -9,12 +9,16 @@ export const ROUTE_ID_PATTERN = /^[a-z]{2}-[a-z]+(-[a-z]+)*-\d{2}$/;
 export const DEFAULT_OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
 
 const HAZARD_KEYS = ['id', 'routeId', 'type', 'location', 'note', 'reportedBy', 'reportedAt', 'isSample'];
-// İsteğe bağlı alanlar (kullanıcı kararı 7B; eski kayıtlarla geriye uyumlu).
+// Şemada üst düzeyde isteğe bağlı alanlar (7B). source ve verification gerçek kayıtta (isSample=false) zorunlu (karar 14A).
 const HAZARD_OPTIONAL_KEYS = ['source', 'verification', 'extent'];
+/** Gerçek kayıtta (isSample === false) zorunlu alanlar (karar 14A; şemadaki allOf if/then ile aynı kural). */
+export const HAZARD_REAL_REQUIRED_KEYS = Object.freeze(['source', 'verification']);
 export const SOURCE_KINDS = Object.freeze(['osm', 'user', 'field']);
 export const VERIFICATION_STATUSES = Object.freeze(['doğrulanmalı', 'doğrulandı']);
 /** verification.status bu değerdeyse kayıt temkinli metinle okunur ("olası taşlı yol"; karar 8A). */
 export const HAZARD_STATUS_UNVERIFIED = 'doğrulanmalı';
+/** Kesin dille okunan tek durum (karar 15A: verification yoksa da temkinli). */
+export const HAZARD_STATUS_VERIFIED = 'doğrulandı';
 const OSM_REF_PATTERN = /^(node|way|relation)\/[0-9]+$/;
 const OSM_TAG_PATTERN = /^[A-Za-z0-9_:]+=.+$/;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
@@ -124,6 +128,9 @@ export function validateHazard(h) {
     errors.push('reportedAt: RFC 3339 date-time olmalı (ör. 2026-11-01T09:30:00Z)');
   }
   if ('isSample' in h && typeof h.isSample !== 'boolean') errors.push('isSample: boolean olmalı');
+  if (h.isSample === false) {
+    for (const k of HAZARD_REAL_REQUIRED_KEYS) if (!(k in h)) errors.push(`${k}: gerçek kayıtta (isSample=false) zorunlu (karar 14A)`);
+  }
   if ('source' in h) validateSource(h.source, errors);
   if ('verification' in h) validateVerification(h.verification, errors);
   if ('extent' in h) validateExtent(h.extent, errors);
@@ -369,15 +376,19 @@ const HAZARD_LABELS = {
   tr: { gravel: 'taşlı yol', roadwork: 'yol çalışması', steep_grade: 'dik eğim', sharp_curve: 'keskin viraj' },
   en: { gravel: 'gravel road', roadwork: 'roadwork', steep_grade: 'steep grade', sharp_curve: 'sharp curve' },
 };
-// Doğrulanmamış (verification.status: doğrulanmalı) kayıtlar için temkinli etiketler (karar 8A).
+// Doğrulanmamış (verification.status doğrulanmalı ya da verification yok) kayıtlar için temkinli etiketler (karar 8A, 15A).
 const HAZARD_LABELS_TENTATIVE = {
   tr: { gravel: 'olası taşlı yol', roadwork: 'olası yol çalışması', steep_grade: 'olası dik eğim', sharp_curve: 'olası keskin viraj' },
   en: { gravel: 'possible gravel road', roadwork: 'possible roadwork', steep_grade: 'possible steep grade', sharp_curve: 'possible sharp curve' },
 };
 
-/** true: kayıt doğrulanmamış (verification.status 'doğrulanmalı'), temkinli okunur. verification yoksa false (eski kayıtlar). */
+/**
+ * true: kayıt doğrulanmamış, temkinli okunur ("olası taşlı yol"). Yalnızca verification.status 'doğrulandı' ise false.
+ * verification yoksa, nesne değilse ya da status 'doğrulanmalı'/tanımsız ise true (karar 8A, 15A: emin olmadığımızı
+ * kesin dille söylemeyiz).
+ */
 export function isHazardUnverified(hazard) {
-  return hazard?.verification?.status === HAZARD_STATUS_UNVERIFIED;
+  return hazard?.verification?.status !== HAZARD_STATUS_VERIFIED;
 }
 
 /** geometryRevision'da karşılaştırılan alanlar (date bilgi amaçlıdır, karşılaştırılmaz). */
@@ -431,7 +442,7 @@ function spokenDistance(distanceM, lang, ahead) {
  * - Varsayılan (ahead=false): distanceM kuş uçuşu kabul edilir, yön yoktur -> "300 metre mesafede".
  * - { ahead: true }: distanceM rota boyunca ileride kalan mesafedir (hazardsAheadOnRoute'un aheadM'i)
  *   -> "300 metre ileride" / "300 meters ahead".
- * - verification.status 'doğrulanmalı' ise temkinli etiket (karar 8A):
+ * - verification.status 'doğrulandı' değilse (doğrulanmalı ya da verification yok) temkinli etiket (karar 8A, 15A):
  *   "Dikkat, 300 metre ileride olası taşlı yol." / "Caution, possible gravel road 300 meters ahead."
  */
 export function buildVoiceAlert(hazard, distanceM, lang = 'en', { ahead = false } = {}) {

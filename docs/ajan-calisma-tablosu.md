@@ -11,10 +11,10 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 |---|---:|---:|---:|---:|---:|
 | rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
 | ekipman-asistani | 0 | 0.0 | – | – | 0 |
-| guvenlik-ve-yakin-cevre | 0 | 0.0 | – | – | 0 |
-| fotograf-noktalari | 1 | 3.7 | 3.7 | 3.7 | 76.480 |
-| hava-durumu | 0 | 0.0 | – | – | 0 |
-| **Toplam** | **2** | **11.1** | | | **241.763** |
+| guvenlik-ve-yakin-cevre | 1 | 2.2 | 2.2 | 2.2 | 101.804 |
+| fotograf-noktalari | 2 | 8.9 | 4.4 | 5.2 | 171.793 |
+| hava-durumu | 1 | 1.3 | 1.3 | 1.3 | 99.712 |
+| **Toplam** | **5** | **19.7** | | | **538.592** |
 
 ### 46. hafta: 9 Kasım – 15 Kasım 2026
 
@@ -57,10 +57,10 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 |---|---:|---:|---:|---:|---:|
 | rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
 | ekipman-asistani | 0 | 0.0 | – | – | 0 |
-| guvenlik-ve-yakin-cevre | 0 | 0.0 | – | – | 0 |
-| fotograf-noktalari | 1 | 3.7 | 3.7 | 3.7 | 76.480 |
-| hava-durumu | 0 | 0.0 | – | – | 0 |
-| **Toplam** | **2** | **11.1** | | | **241.763** |
+| guvenlik-ve-yakin-cevre | 1 | 2.2 | 2.2 | 2.2 | 101.804 |
+| fotograf-noktalari | 2 | 8.9 | 4.4 | 5.2 | 171.793 |
+| hava-durumu | 1 | 1.3 | 1.3 | 1.3 | 99.712 |
+| **Toplam** | **5** | **19.7** | | | **538.592** |
 
 ### Kasım 2026
 
@@ -77,6 +77,9 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 
 | Tarih | Başlangıç | Bitiş | Ajan | Süre (dk) | Durum | İş |
 |---|---|---|---|---:|---|---|
+| 2026-12-09 | 02:14:43 | 02:19:54 | fotograf-noktalari | 5.2 | tamamlandi | Karar 13A: Tekir noktası Tekir Kapı otoparkına (OSM way 531483034) taşındı |
+| 2026-12-09 | 02:14:41 | 02:16:51 | guvenlik-ve-yakin-cevre | 2.2 | tamamlandi | Kararlar 14A/15A: gerçek tehlikede source/verification zorunlu, doğrulanmamış temkinli |
+| 2026-12-09 | 02:14:39 | 02:16:00 | hava-durumu | 1.3 | tamamlandi | Karar 18A: yan rüzgâr ve hamle uyarısı (dikkat, sesli metin) |
 | 2026-12-08 | 15:43:17 | 15:47:00 | fotograf-noktalari | 3.7 | tamamlandi | Kemaliye fotoğraf noktası yeni geometryRevision'a bağlandı |
 | 2026-12-08 | 15:35:38 | 15:43:00 | rota-uzmani | 7.4 | tamamlandi | Kararlar 20A/21A/22A: Türkçe adlar, çok dilli başlangıç/bitiş, kısa rota çizgisi |
 | 2026-11-13 | 02:14:43 | 02:33:00 | guvenlik-ve-yakin-cevre | 18.3 | tamamlandi | Rota boyunca benzinlik boşluğu: fuelGapsAlongRoute ve OSM araştırma notu |

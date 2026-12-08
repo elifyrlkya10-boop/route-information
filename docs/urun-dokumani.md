@@ -100,6 +100,7 @@ Hazard    { id, routeId, type: gravel|roadwork|steep_grade|sharp_curve, location
             note{lang; en zorunlu}, reportedBy, reportedAt, isSample,
             source?{kind: osm|user|field, ref, tag?}, verification?{status, checkedAt?, notes?},
             extent?{fromKm, toKm, geometry, line?, geometryRevision?} }
+            (gerçek kayıtta — isSample: false — source ve verification zorunlu (14A); yalnız verification.status "doğrulandı" kesin dille okunur, alan yoksa temkinli (15A))
 Poi       { id: "osm:<type>/<id>", type: fuel|market|gear_shop, location{lat, lon}, name?, distanceM }
 PhotoSpot { id, routeId, location{lat, lon}, title{lang}, description{lang},
             safeStop: bool, safeStopInfo{lang}, notifyRadiusM,

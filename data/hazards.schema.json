@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://route-information.local/schemas/hazards.schema.json",
   "title": "Hazard",
-  "description": "Rota üzerindeki tehlike kaydı (docs/urun-dokumani.md > Veri modeli > Hazard). Bu dosya yalnızca şemadır; tehlike verisi içermez. Örnek kayıtlar isSample=true ile açıkça işaretlenmelidir. source, verification ve extent isteğe bağlıdır (kullanıcı kararı 7B; eski kayıtlarla geriye uyumlu). verification.status 'doğrulanmalı' olan kayıt temkinli metinle okunur, ör. 'olası taşlı yol' (karar 8A).",
+  "description": "Rota üzerindeki tehlike kaydı (docs/urun-dokumani.md > Veri modeli > Hazard). Bu dosya yalnızca şemadır; tehlike verisi içermez. Örnek kayıtlar isSample=true ile açıkça işaretlenmelidir. Gerçek kayıtta (isSample=false) source ve verification zorunludur (karar 14A); örnek kayıtta isteğe bağlıdır. extent isteğe bağlıdır. verification.status 'doğrulanmalı' olan ya da verification alanı olmayan kayıt doğrulanmamış sayılır ve temkinli metinle okunur, ör. 'olası taşlı yol' (karar 8A, 15A).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -14,6 +14,26 @@
     "reportedBy",
     "reportedAt",
     "isSample"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "isSample": {
+            "const": false
+          }
+        },
+        "required": [
+          "isSample"
+        ]
+      },
+      "then": {
+        "required": [
+          "source",
+          "verification"
+        ]
+      }
+    }
   ],
   "properties": {
     "id": {
@@ -146,7 +166,7 @@
       "required": [
         "status"
       ],
-      "description": "Doğrulama durumu (routes.json verification ile aynı değerler). 'doğrulanmalı' kayıt sürücüye temkinli metinle okunur.",
+      "description": "Doğrulama durumu (routes.json verification ile aynı değerler). Yalnızca 'doğrulandı' kesin dille okunur; 'doğrulanmalı' ya da alan yoksa temkinli metin (8A, 15A). Gerçek kayıtta zorunlu (14A).",
       "properties": {
         "status": {
           "type": "string",

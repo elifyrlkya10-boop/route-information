@@ -420,7 +420,11 @@ test('sesli metin tr/en; detourKm >= 0,5 ise sapma eklenir', () => {
   assert.ok(!/sapma/.test(buildPhotoVoiceAlert({ ...sar, detourRoadKm: 0.3 }, 690, 'tr')));
   const kir = spot('ps-tr-marmara-01-01'); // detourKm 0.0
   assert.equal(buildPhotoVoiceAlert(kir, 20, 'tr'), 'Fotoğraf noktası hemen ileride: Kirazlıyayla – Bursa Ovası Manzarası.');
-  const tek = spot('ps-tr-ic-anadolu-01-02'); // detourKm 0.2 (< 0,5)
+  const tek = spot('ps-tr-ic-anadolu-01-02'); // karar 13A: Tekir Kapı otoparkı (OSM way 531483034), detourRoadKm 0.0
+  assert.deepEqual(tek.location, { lat: 38.54203, lon: 35.52799 });
+  assert.equal(tek.detourRoadKm, 0.0);
+  assert.equal(tek.verification.status, 'doğrulanmalı');
+  assert.match(tek.verification.notes, /way 531483034/);
   assert.ok(!/sapma/.test(buildPhotoVoiceAlert(tek, 500, 'tr')));
   assert.equal(DETOUR_ANNOUNCE_MIN_KM, 0.5);
   const sak = spot('ps-tr-akdeniz-01-01'); // detourRoadKm 0.5 (sınır dahil)
@@ -483,6 +487,8 @@ test('aynı anda gelen tehlike + fotoğraf: orderAnnouncements önce tehlikeyi o
     id: 'ORNEK-gravel-sarialan', routeId: r.id, type: 'gravel', location: pointAt(coords, apAlong + 300),
     note: { en: 'Sample hazard for tests', tr: 'Test için örnek tehlike' },
     reportedBy: 'ORNEK', reportedAt: '2026-11-03T00:00:00Z', isSample: true,
+    // Karar 15A: yalnız 'doğrulandı' kesin dille okunur; bu test sıralamayı sınadığı için ÖRNEK kayıt doğrulanmış sayılır.
+    verification: { status: 'doğrulandı' },
   };
   const driver = pointAt(coords, apAlong - 650);
   const photoRes = photoSpotsAheadOnRoute(driver, r, SPOTS);
