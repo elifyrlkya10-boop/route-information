@@ -62,6 +62,8 @@ function isUsableSpot(s) {
  *   geçen noktaları içerir; offRoute=true iken de stale ve unreachable doldurulur (veri durumu sürücüye bağlı değil).
  * - reachableFromRoute === false olan nokta `unreachable` listesine girer, bildirilmez.
  * - direction: 'forward' (çizgi başından sonuna, varsayılan) veya 'reverse'.
+ * - routeApproximate hazardsAheadOnRoute'tan aynen gelir (karar 23A, hazards.js > isRouteApproximate): rota
+ *   'doğrulanmalı' YA DA çizgi yalnız path ise true.
  * @returns {{routeId: string, routeApproximate: boolean, lineSource: 'pathFull'|'path', scale: number, offRoute: boolean,
  *   driver: {distanceAlongM: number, offsetM: number, segmentIndex: number},
  *   spots: Array<{spot: object, aheadM: number, detourKm: number|null, detourRoadKm: number|null, offsetM: number}>,
@@ -111,7 +113,7 @@ export function photoSpotsAheadOnRoute(driver, route, spots, {
   ));
   return {
     routeId: res.routeId,
-    routeApproximate: res.geometry === 'path' && route.verification?.status === ROUTE_STATUS_APPROXIMATE,
+    routeApproximate: res.routeApproximate, // karar 23A: tek kural hazards.js > isRouteApproximate
     lineSource: res.geometry,
     scale: res.scale,
     offRoute: res.offRoute,

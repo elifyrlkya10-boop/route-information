@@ -173,6 +173,18 @@ export function hazardsWithinRadius(driver, hazards, radiusM, { includeSamples =
 
 export const ROUTE_STATUS_APPROXIMATE = 'doğrulanmalı';
 
+/**
+ * "Yaklaşık rota" işaretinin TEK kuralı (karar 23A; hazards.js sahibidir, photo-alerts.js ve weather.js aynı kuralı kullanır):
+ * route.verification.status === 'doğrulanmalı' İSE YA DA kullanılan çizgi yalnız sadeleştirilmiş path ise
+ * (geometry === 'path', yani pathFull yok) true; aksi halde false.
+ * @param {object} route rota kaydı (verification.status okunur)
+ * @param {'pathFull'|'path'} geometry kullanılan çizgi (routeLine(route).geometry)
+ * @returns {boolean}
+ */
+export function isRouteApproximate(route, geometry) {
+  return route?.verification?.status === ROUTE_STATUS_APPROXIMATE || geometry === 'path';
+}
+
 function assertLineCoords(lineCoords, label = 'lineCoords') {
   if (!Array.isArray(lineCoords) || lineCoords.length < 2) throw new TypeError(`${label}: en az 2 [lon, lat] noktası olmalı`);
   for (const c of lineCoords) {
@@ -286,8 +298,8 @@ export const SKIP_REASONS = Object.freeze(['filter', 'location', 'offset']);
  *   uzak; offsetM ile — ör. rota çizgisi değişmiş, kayıt kopmuş). Geride kalan ve menzil dışındaki kayıtlar
  *   normal durumdur, skipped'e GİRMEZ. offRoute=true iken kayıtlar değerlendirilmez, skipped boş döner.
  *   includeSkipped false (varsayılan) ise skipped alanı hiç yoktur (eski dönüş biçimi).
- * - route.verification.status === 'doğrulanmalı' ise routeApproximate=true (çizgi yaklaşık sayılır — yalnız path
- *   olsun ya da doğrulanmamış bir pathFull olsun, ör. Kemaliye: 2026-11-11'den beri OSM way geometrisinden
+ * - routeApproximate = isRouteApproximate(route, geometry) (karar 23A): rota 'doğrulanmalı' İSE YA DA çizgi yalnız
+ *   path ise true (çizgi yaklaşık sayılır — yalnız path olsun ya da doğrulanmamış bir pathFull olsun, ör. Kemaliye: 2026-11-11'den beri OSM way geometrisinden
  *   pathFull'u var ama hâlâ 'doğrulanmalı'; aheadM/offsetM de yaklaşıktır; tehlike konumları bu çizgiye snap EDİLMEZ).
  * Sonuç kayıtlarında öğe, geriye uyum için her zaman "hazard" anahtarındadır (skipped'de "item").
  * @returns {{routeId: string, geometry: 'pathFull'|'path', scale: number, routeApproximate: boolean, offRoute: boolean,
@@ -314,7 +326,7 @@ export function hazardsAheadOnRoute(driver, route, hazards, {
     routeId: route.id,
     geometry,
     scale,
-    routeApproximate: route.verification?.status === ROUTE_STATUS_APPROXIMATE,
+    routeApproximate: isRouteApproximate(route, geometry),
     offRoute: d.offsetM > driverMaxOffsetM,
     driver: d,
     hazards: [],
@@ -564,7 +576,7 @@ export async function fetchNearbyPois({ lat, lon, radiusM, endpoint = DEFAULT_OV
  * - Aralıklar: başlangıç → ilk istasyon, istasyonlar arası, son istasyon → bitiş (km). İstasyon yoksa tek
  *   aralık başlangıç → bitiştir ve noStationOnRoute = true.
  * - Bu "OSM'de görünmüyor" bilgisidir, "istasyon yok" değil: sonuç sahada doğrulanmalıdır.
- * - route.verification.status === 'doğrulanmalı' ise routeApproximate = true (mesafeler yaklaşık).
+ * - routeApproximate = isRouteApproximate(route, geometry) (karar 23A): 'doğrulanmalı' YA DA yalnız path ise true (mesafeler yaklaşık).
  * - Mevcut fonksiyonların davranışını değiştirmez.
  * @param {object} route data/routes.json'daki rota nesnesi
  * @param {Array<object>} pois Poi listesi (docs/urun-dokumani.md > Poi)
@@ -611,7 +623,7 @@ export function fuelGapsAlongRoute(route, pois, { maxOffsetM = 500 } = {}) {
     routeId: route.id,
     geometry,
     scale,
-    routeApproximate: route.verification?.status === ROUTE_STATUS_APPROXIMATE,
+    routeApproximate: isRouteApproximate(route, geometry),
     maxOffsetM,
     routeLengthKm,
     noStationOnRoute: stations.length === 0,

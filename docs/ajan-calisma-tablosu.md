@@ -11,10 +11,10 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 |---|---:|---:|---:|---:|---:|
 | rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
 | ekipman-asistani | 0 | 0.0 | – | – | 0 |
-| guvenlik-ve-yakin-cevre | 1 | 2.2 | 2.2 | 2.2 | 101.804 |
-| fotograf-noktalari | 2 | 8.9 | 4.4 | 5.2 | 171.793 |
-| hava-durumu | 1 | 1.3 | 1.3 | 1.3 | 99.712 |
-| **Toplam** | **5** | **19.7** | | | **538.592** |
+| guvenlik-ve-yakin-cevre | 2 | 2.8 | 1.4 | 2.2 | 178.713 |
+| fotograf-noktalari | 3 | 9.7 | 3.2 | 5.2 | 246.374 |
+| hava-durumu | 2 | 1.8 | 0.9 | 1.3 | 173.720 |
+| **Toplam** | **8** | **21.6** | | | **764.090** |
 
 ### 46. hafta: 9 Kasım – 15 Kasım 2026
 
@@ -57,10 +57,10 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 |---|---:|---:|---:|---:|---:|
 | rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
 | ekipman-asistani | 0 | 0.0 | – | – | 0 |
-| guvenlik-ve-yakin-cevre | 1 | 2.2 | 2.2 | 2.2 | 101.804 |
-| fotograf-noktalari | 2 | 8.9 | 4.4 | 5.2 | 171.793 |
-| hava-durumu | 1 | 1.3 | 1.3 | 1.3 | 99.712 |
-| **Toplam** | **5** | **19.7** | | | **538.592** |
+| guvenlik-ve-yakin-cevre | 2 | 2.8 | 1.4 | 2.2 | 178.713 |
+| fotograf-noktalari | 3 | 9.7 | 3.2 | 5.2 | 246.374 |
+| hava-durumu | 2 | 1.8 | 0.9 | 1.3 | 173.720 |
+| **Toplam** | **8** | **21.6** | | | **764.090** |
 
 ### Kasım 2026
 
@@ -77,6 +77,9 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 
 | Tarih | Başlangıç | Bitiş | Ajan | Süre (dk) | Durum | İş |
 |---|---|---|---|---:|---|---|
+| 2026-12-09 | 14:16:41 | 14:17:27 | fotograf-noktalari | 0.8 | tamamlandi | Karar 23A: photo-alerts.js kuralı hazards.js'ten alıyor |
+| 2026-12-09 | 14:14:43 | 14:15:25 | guvenlik-ve-yakin-cevre | 0.7 | tamamlandi | Karar 23A: hazards.js isRouteApproximate |
+| 2026-12-09 | 14:14:34 | 14:15:01 | hava-durumu | 0.4 | tamamlandi | Karar 23A: weather.js yaklaşık rota kuralı |
 | 2026-12-09 | 02:14:43 | 02:19:54 | fotograf-noktalari | 5.2 | tamamlandi | Karar 13A: Tekir noktası Tekir Kapı otoparkına (OSM way 531483034) taşındı |
 | 2026-12-09 | 02:14:41 | 02:16:51 | guvenlik-ve-yakin-cevre | 2.2 | tamamlandi | Kararlar 14A/15A: gerçek tehlikede source/verification zorunlu, doğrulanmamış temkinli |
 | 2026-12-09 | 02:14:39 | 02:16:00 | hava-durumu | 1.3 | tamamlandi | Karar 18A: yan rüzgâr ve hamle uyarısı (dikkat, sesli metin) |

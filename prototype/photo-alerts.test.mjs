@@ -344,9 +344,9 @@ test('yalnız path (ÖRNEK rota): mesafe lengthKm ile ölçeklenir, lineSource p
   const e = res.spots.find((x) => x.spot.id === s.id);
   assert.ok(e);
   assert.ok(Math.abs(e.aheadM - 500 * line.scale) < 2, `aheadM ${e.aheadM}`);
-  // Durum "doğrulanmalı" değilse yalnız path olsa da routeApproximate false.
+  // Karar 23A: durum "doğrulandı" olsa da yalnız path kullanılıyorsa routeApproximate true.
   const dogrulandi = { ...r, verification: { status: 'doğrulandı', notes: 'ÖRNEK' } };
-  assert.equal(photoSpotsAheadOnRoute(pointAt(line.coordinates, apAlong - 500), dogrulandi, [s]).routeApproximate, false);
+  assert.equal(photoSpotsAheadOnRoute(pointAt(line.coordinates, apAlong - 500), dogrulandi, [s]).routeApproximate, true);
   // Noktada pathFullSha256 dolu, rotada null: eşit değil, stale (ÖRNEK karma).
   const kirli = { ...s, geometryRevision: { ...s.geometryRevision, pathFullSha256: 'ORNEK' } };
   const res2 = photoSpotsAheadOnRoute(pointAt(line.coordinates, apAlong - 500), r, [kirli]);
@@ -379,10 +379,13 @@ test('Kemaliye (gerçek, geometryRevision 2026-12-08): pathFull üzerinde, ölç
   const res = photoSpotsAheadOnRoute(pointAt(line.coordinates, p.distanceAlongM - 500), r, SPOTS);
   assert.equal(res.lineSource, 'pathFull');
   assert.equal(res.scale, 1);
-  // photo-alerts kuralı: routeApproximate = lineSource 'path' && durum 'doğrulanmalı'. Kemaliye artık pathFull'lu,
-  // bu yüzden false (hazards.js'te durum 'doğrulanmalı' olduğu için true; kurallar farklı, bkz. rapor 2026-11-11).
+  // Karar 23A (tek kural, hazards.js > isRouteApproximate): durum 'doğrulanmalı' YA DA yalnız path ise true.
+  // Kemaliye pathFull'lu ama durumu 'doğrulanmalı': true.
   assert.equal(r.verification.status, 'doğrulanmalı');
-  assert.equal(res.routeApproximate, false);
+  assert.equal(res.routeApproximate, true);
+  // Aynı rota 'doğrulandı' olsaydı (pathFull var): false.
+  const dogrulandi = { ...r, verification: { status: 'doğrulandı', notes: 'ÖRNEK' } };
+  assert.equal(photoSpotsAheadOnRoute(pointAt(line.coordinates, p.distanceAlongM - 500), dogrulandi, SPOTS).routeApproximate, false);
   assert.deepEqual(res.stale, []);
   assert.deepEqual(res.detached, []);
   const e = res.spots.find((x) => x.spot.id === s.id);

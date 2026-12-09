@@ -63,3 +63,5 @@ tarih,baslangic,bitis,ajan,sure_sn,arac_kullanimi,token,durum,is
 2026-12-09,02:14:41,02:16:51,guvenlik-ve-yakin-cevre,129.5,14,101804,tamamlandi,"Kararlar 14A/15A: gerçek tehlikede source/verification zorunlu, doğrulanmamış temkinli"
 2026-12-09,02:14:43,02:19:54,fotograf-noktalari,310.9,23,95313,tamamlandi,"Karar 13A: Tekir noktası Tekir Kapı otoparkına (OSM way 531483034) taşındı"
 2026-12-09,14:14:34,14:15:01,hava-durumu,26.8,6,74008,tamamlandi,Karar 23A: weather.js yaklaşık rota kuralı
+2026-12-09,14:14:43,14:15:25,guvenlik-ve-yakin-cevre,41.3,7,76909,tamamlandi,Karar 23A: hazards.js isRouteApproximate
+2026-12-09,14:16:41,14:17:27,fotograf-noktalari,45.9,6,74581,tamamlandi,Karar 23A: photo-alerts.js kuralı hazards.js'ten alıyor

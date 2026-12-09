@@ -10,7 +10,7 @@ import {
   projectOnRoute, routeLengthMeters, hazardsAheadOnRoute, createAlertTracker,
   routeLine, defaultHazardFilter, orderAnnouncements, SKIP_REASONS,
   SOURCE_KINDS, VERIFICATION_STATUSES, HAZARD_STATUS_UNVERIFIED, HAZARD_STATUS_VERIFIED, HAZARD_REAL_REQUIRED_KEYS, isHazardUnverified, extentRevisionStatus,
-  sameGeometryRevision, fuelGapsAlongRoute,
+  sameGeometryRevision, fuelGapsAlongRoute, isRouteApproximate,
 } from './hazards.js';
 
 let passed = 0;
@@ -912,6 +912,28 @@ test('fuelGapsAlongRoute: geçersiz girdiler TypeError', () => {
   assert.throws(() => fuelGapsAlongRoute(ORNEK_DUZ_ROTA, [], { maxOffsetM: -1 }), /maxOffsetM/);
   assert.throws(() => fuelGapsAlongRoute(ORNEK_DUZ_ROTA, [], { maxOffsetM: NaN }), /maxOffsetM/);
   assert.throws(() => fuelGapsAlongRoute(ORNEK_DUZ_ROTA, {}), /pois: dizi/);
+});
+
+test('isRouteApproximate (karar 23A, ÖRNEK rotalar): doğrulanmalı YA DA yalnız path ise true', () => {
+  // ÖRNEK çizgiler — gerçek rota değildir.
+  const ORNEK_CIZGI = { type: 'LineString', coordinates: [[33.0, 40.0], [33.0, 40.05]] };
+  const ornekRota = (status, pathFull) => ({
+    id: 'ornek-rota-23a', lengthKm: 6, path: ORNEK_CIZGI, verification: { status },
+    ...(pathFull ? { pathFull: ORNEK_CIZGI } : {}),
+  });
+  const durumlar = [
+    [ornekRota('doğrulandı', true), 'pathFull', false],
+    [ornekRota('doğrulanmalı', true), 'pathFull', true],
+    [ornekRota('doğrulandı', false), 'path', true],
+    [ornekRota('doğrulanmalı', false), 'path', true],
+  ];
+  for (const [rota, geometry, beklenen] of durumlar) {
+    assert.equal(routeLine(rota).geometry, geometry);
+    assert.equal(isRouteApproximate(rota, geometry), beklenen, `${rota.verification.status}+${geometry}`);
+    const c = rota.path.coordinates[0];
+    assert.equal(hazardsAheadOnRoute({ lat: c[1], lon: c[0] }, rota, []).routeApproximate, beklenen);
+    assert.equal(fuelGapsAlongRoute(rota, []).routeApproximate, beklenen);
+  }
 });
 
 for (const { name, fn } of tests) {
