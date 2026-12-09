@@ -237,7 +237,8 @@ export function pickHour(locationJson, timeMs) {
 /**
  * Her örnek nokta için varış saatini (startTime + yol mesafesi / speedKmh) hesaplar ve o saatin tahminini seçer.
  * Çizgi route.pathFull ?? route.path; sonuçta geometry ('pathFull' | 'path') ve distanceScale görünür.
- * Yalnız path kullanıldığında mesafeler ve varış saatleri yaklaşıktır (routeApproximate: true).
+ * Yalnız path kullanıldığında mesafeler ve varış saatleri yaklaşıktır (routeApproximate: true). Karar 23A: rota
+ * verification.status 'doğrulanmalı' ise de routeApproximate: true.
  * @returns {Promise<{routeId, source, geometry, routeApproximate, distanceScale, startTime, speedKmh, lineLengthKm, routeKm, points: object[]}>}
  */
 export async function fetchRouteForecast(route, {
@@ -268,7 +269,8 @@ export async function fetchRouteForecast(route, {
     routeId: route.id,
     source: 'Open-Meteo (open-meteo.com, CC BY 4.0)',
     geometry,
-    routeApproximate: geometry !== 'pathFull' || route.routeApproximate === true,
+    // Karar 23A (tek kural, hazards.js/photo-alerts.js ile aynı): doğrulanmalı rota YA DA yalnız sadeleştirilmiş path.
+    routeApproximate: geometry !== 'pathFull' || route.verification?.status === 'doğrulanmalı',
     distanceScale: distanceScaleFor(route, geometry, lineKm),
     startTime: new Date(startMs).toISOString(),
     speedKmh,

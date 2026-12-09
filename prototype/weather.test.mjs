@@ -299,6 +299,7 @@ test('fetchRouteForecast: kullanılan çizgi sonuçta görünür; yalnız path �
   const opt = { startTime: start, now: ORNEK_BASLANGIC_SAATI, speedKmh: 40, n: 3 };
   const full = await fetchRouteForecast(ROUTE, { ...opt, fetchImpl: sahteFetch((pts) => ornekOpenMeteoYaniti(pts)) });
   assert.equal(full.geometry, 'pathFull');
+  assert.equal(ROUTE.verification.status, 'doğrulandı'); // doğrulandı + pathFull → yaklaşık değil (karar 23A)
   assert.equal(full.routeApproximate, false);
   assert.equal(full.distanceScale, 1);
   assert.ok(full.points.every((p) => p.geometry === 'pathFull'));
@@ -307,6 +308,10 @@ test('fetchRouteForecast: kullanılan çizgi sonuçta görünür; yalnız path �
   assert.equal(p.routeId, 'ornek-yalniz-path');
   assert.equal(p.geometry, 'path');
   assert.equal(p.routeApproximate, true);
+  // Karar 23A: yalnız path tek başına yeterli — doğrulandı olsa da yaklaşık (ÖRNEK rota, status değiştirilmiş kopya).
+  const pd = await fetchRouteForecast({ ...kem, verification: { status: 'doğrulandı' } }, { ...opt, fetchImpl: sahteFetch((pts) => ornekOpenMeteoYaniti(pts)) });
+  assert.equal(pd.geometry, 'path');
+  assert.equal(pd.routeApproximate, true);
   assert.ok(Math.abs(p.distanceScale - kem.lengthKm / lineLengthKm(kem)) < 1e-12);
   assert.ok(Math.abs(p.routeKm - kem.lengthKm) < 1e-9);
   assert.equal(p.points[2].arrival, new Date(start + (kem.lengthKm / 40) * 3600e3).toISOString());
@@ -318,11 +323,15 @@ test('fetchRouteForecast: kullanılan çizgi sonuçta görünür; yalnız path �
   assert.ok(Math.abs(k.routeKm - Lk) < 1e-9);
   assert.ok(k.points.every((x) => x.geometry === 'pathFull'));
   assert.equal(k.points[2].arrival, new Date(start + (Lk / 40) * 3600e3).toISOString());
-  // weather.js kuralı: routeApproximate = geometry !== 'pathFull' || route.routeApproximate === true. routes.json'da
-  // routeApproximate alanı yok; verification.status 'doğrulanmalı' bu modülde routeApproximate'i etkilemez (hazards.js
-  // ise status'a bakar → true). Mevcut davranış sabitlendi; modüller arası tutarlılık açık soru (rapora yazıldı).
+  // Karar 23A (tek kural, üç modülde aynı): routeApproximate = geometry !== 'pathFull' || verification.status ===
+  // 'doğrulanmalı'. Kemaliye doğrulanmalı + pathFull → true (pathFull olması yetmez).
   assert.equal(KEMALIYE.verification.status, 'doğrulanmalı');
-  assert.equal(k.routeApproximate, false);
+  assert.equal(k.routeApproximate, true);
+  // Eski route.routeApproximate alanı artık okunmaz (routes.json'da yok): doğrulandı + pathFull'da true verilse de false.
+  const kd = await fetchRouteForecast({ ...KEMALIYE, verification: { status: 'doğrulandı' }, routeApproximate: true },
+    { ...opt, fetchImpl: sahteFetch((pts) => ornekOpenMeteoYaniti(pts)) });
+  assert.equal(kd.geometry, 'pathFull');
+  assert.equal(kd.routeApproximate, false);
 });
 
 test('assessRide: coldExpected (≤ 5 °C) ve fogExpected (görüş < 1000 m ya da kod 45/48) — ÖRNEK değerler', () => {
