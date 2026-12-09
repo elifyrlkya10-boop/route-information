@@ -49,8 +49,8 @@ Kullanıcının cevabı: "hepsi önerilen"; 16 için ayrıca kısa cevap verdi. 
 | 21 | Kısa rotalarda harita çizgisi | **A** — kısa rotalarda (ör. < 15 km) daha küçük tolerans (ör. 50 m) — **uygulandı (2026-12-08)**: < 15 km → 50 m; Kemaliye çizgisi 4 → 22 nokta |
 | 22 | Kemaliye bitiş adı | **A** — "Kemaliyeliler Taş Yolu – Kemaliye–Divriği yolu kavşağı" (EN: "Stone Road – Kemaliye–Divriği road junction") — **uygulandı (2026-12-08)** |
 | 23 | "Yaklaşık rota" kuralı | **A** — tek kural: "doğrulanmalı" ya da yalnız sadeleştirilmiş çizgi → üç modülde de yaklaşık — **uygulandı (2026-12-09)**: kural `hazards.js` > `isRouteApproximate`; photo-alerts onu kullanıyor, weather aynı kuralı uyguluyor |
-| 24 | Benzinlik süzme | **A** — `Poi`'ye `access` ve yakıt türü; özel ve benzin satmayanlar çıkarılır |
-| 25 | Uzun benzinlik boşluğu uyarısı | **A** — boşluk eşiği (ör. 40 km) aşarsa rota başında sesli "depoyu doldurun" hatırlatması |
+| 24 | Benzinlik süzme | **A** — `Poi`'ye `access` ve yakıt türü; özel ve benzin satmayanlar çıkarılır — **uygulandı (2026-12-10)**: `Poi.access`, `Poi.fuel{types, petrol}`; benzin bilgisi olmayan istasyon çıkarılmaz |
+| 25 | Uzun benzinlik boşluğu uyarısı | **A** — boşluk eşiği (ör. 40 km) aşarsa rota başında sesli "depoyu doldurun" hatırlatması — **uygulandı (2026-12-10)**: `fuelGapReminder`, eşik 40 km (proje varsayımı); henüz arayüze bağlanmadı |
 
 12 ve 17 şu anki durumu onayladığı için veri değişikliği gerektirmez.
 

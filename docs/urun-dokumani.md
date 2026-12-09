@@ -101,7 +101,10 @@ Hazard    { id, routeId, type: gravel|roadwork|steep_grade|sharp_curve, location
             source?{kind: osm|user|field, ref, tag?}, verification?{status, checkedAt?, notes?},
             extent?{fromKm, toKm, geometry, line?, geometryRevision?} }
             (gerçek kayıtta — isSample: false — source ve verification zorunlu (14A); yalnız verification.status "doğrulandı" kesin dille okunur, alan yoksa temkinli (15A))
-Poi       { id: "osm:<type>/<id>", type: fuel|market|gear_shop, location{lat, lon}, name?, distanceM }
+Poi       { id: "osm:<type>/<id>", type: fuel|market|gear_shop, location{lat, lon}, name?, distanceM,
+            access: string|null, fuel: {types: string[], petrol: boolean|null}|null }
+            (access private/no ya da petrol false → listeden ve boşluk hesabından çıkarılır, skipped'de nedeniyle; petrol null = bilinmiyor, çıkarılmaz (24A).
+             Rota başı hatırlatma: fuelGapReminder, eşik 40 km — proje varsayımı (25A).)
 PhotoSpot { id, routeId, location{lat, lon}, title{lang}, description{lang},
             safeStop: bool, safeStopInfo{lang}, notifyRadiusM,
             approachPoint{lat, lon}, detourKm, detourRoadKm?, reachableFromRoute?,
@@ -170,3 +173,5 @@ Kemaliye Taş Yol çizgisi (OSM'de yol parçaları eksik) ve Saklıkent manzara 
 - Yakındaki noktalar: OSM verisi (Overpass API: `amenity=fuel`, `shop=supermarket`, `shop=convenience`, `shop=motorcycle`) — `prototype/hazards.js`. Genel Overpass sunucusunun kullanım sınırı var; önbellek/seyreltme gerekir ve OSM (ODbL) atıfı gösterilmelidir.
 - Sesli asistan: tarayıcıda Web Speech API (`speechSynthesis` + `SpeechRecognition`), mobilde platform TTS/STT.
 - Çeviriler: tüm metinler `{dil: metin}` şeklinde tutulur; varsayılan dil cihaz dilinden seçilir, İngilizce yedek dildir.
+
+- Playwright testleri: localStorage'ı sayfa geçişleri arasında kontrol eden testler `file://` yerine yerel http sunucusundan çalışmalı; Chromium `file://` altında değeri rastgele kaybediyor (ekipman-asistani, 2026-12-10).

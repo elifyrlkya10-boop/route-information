@@ -2,9 +2,23 @@
 // Run: node prototype/checklist.test.js
 const { chromium } = require("playwright");
 const path = require("path");
+const fs = require("fs");
+const http = require("http");
 const assert = require("assert");
 
-const URL = "file://" + path.resolve(__dirname, "checklist.html");
+// The page is served over http://127.0.0.1, not file://. With file:// Chromium does not keep
+// localStorage reliably across navigations: a value written just before page.goto/reload was
+// sometimes missing in the next document (measured: ~10-20% of navigations), which made the
+// persistence tests flaky. Over http the same sequence never lost a write. The real app is
+// served over http(s) too.
+const HTML = fs.readFileSync(path.resolve(__dirname, "checklist.html"));
+const server = http.createServer((req, res) => {
+  if (req.url.split(/[?#]/)[0] === "/checklist.html") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(HTML);
+  } else { res.writeHead(404); res.end(); }
+});
+let URL; // set once the server is listening
 const N_ITEMS = 6;
 const KEY = "gear-checklist-v1";
 
@@ -20,6 +34,8 @@ function watchErrors(page, errors) {
 }
 
 (async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  URL = `http://127.0.0.1:${server.address().port}/checklist.html`;
   const browser = await chromium.launch();
 
   // --- main flow: progress, persistence, reset ---
@@ -611,6 +627,7 @@ function watchErrors(page, errors) {
   }
 
   await browser.close();
+  server.close();
   for (const [s, n] of results) console.log(`${s}  ${n}`);
   const failed = results.filter(r => r[0] === "FAIL").length;
   console.log(`\n${results.length - failed}/${results.length} passed`);

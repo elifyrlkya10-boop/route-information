@@ -10,11 +10,11 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 | Ajan | Çalışma sayısı | Toplam süre (dk) | Ortalama (dk) | En uzun (dk) | Token |
 |---|---:|---:|---:|---:|---:|
 | rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
-| ekipman-asistani | 0 | 0.0 | – | – | 0 |
-| guvenlik-ve-yakin-cevre | 2 | 2.8 | 1.4 | 2.2 | 178.713 |
+| ekipman-asistani | 1 | 11.2 | 11.2 | 11.2 | 93.602 |
+| guvenlik-ve-yakin-cevre | 3 | 4.8 | 1.6 | 2.2 | 273.202 |
 | fotograf-noktalari | 3 | 9.7 | 3.2 | 5.2 | 246.374 |
 | hava-durumu | 2 | 1.8 | 0.9 | 1.3 | 173.720 |
-| **Toplam** | **8** | **21.6** | | | **764.090** |
+| **Toplam** | **10** | **34.8** | | | **952.181** |
 
 ### 46. hafta: 9 Kasım – 15 Kasım 2026
 
@@ -56,11 +56,11 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 | Ajan | Çalışma sayısı | Toplam süre (dk) | Ortalama (dk) | En uzun (dk) | Token |
 |---|---:|---:|---:|---:|---:|
 | rota-uzmani | 1 | 7.4 | 7.4 | 7.4 | 165.283 |
-| ekipman-asistani | 0 | 0.0 | – | – | 0 |
-| guvenlik-ve-yakin-cevre | 2 | 2.8 | 1.4 | 2.2 | 178.713 |
+| ekipman-asistani | 1 | 11.2 | 11.2 | 11.2 | 93.602 |
+| guvenlik-ve-yakin-cevre | 3 | 4.8 | 1.6 | 2.2 | 273.202 |
 | fotograf-noktalari | 3 | 9.7 | 3.2 | 5.2 | 246.374 |
 | hava-durumu | 2 | 1.8 | 0.9 | 1.3 | 173.720 |
-| **Toplam** | **8** | **21.6** | | | **764.090** |
+| **Toplam** | **10** | **34.8** | | | **952.181** |
 
 ### Kasım 2026
 
@@ -77,6 +77,8 @@ Süreler, her ajanın kendi çalışma süresidir (ajanlar paralel çalıştığ
 
 | Tarih | Başlangıç | Bitiş | Ajan | Süre (dk) | Durum | İş |
 |---|---|---|---|---:|---|---|
+| 2026-12-10 | 02:15:43 | 02:26:56 | ekipman-asistani | 11.2 | tamamlandi | Checklist testi kararsızlığı giderildi (file:// yerine yerel http, 20/20) |
+| 2026-12-10 | 02:14:20 | 02:16:17 | guvenlik-ve-yakin-cevre | 1.9 | tamamlandi | Kararlar 24A/25A: benzinlik süzme, depoyu doldurun hatırlatması |
 | 2026-12-09 | 14:16:41 | 14:17:27 | fotograf-noktalari | 0.8 | tamamlandi | Karar 23A: photo-alerts.js kuralı hazards.js'ten alıyor |
 | 2026-12-09 | 14:14:43 | 14:15:25 | guvenlik-ve-yakin-cevre | 0.7 | tamamlandi | Karar 23A: hazards.js isRouteApproximate |
 | 2026-12-09 | 14:14:34 | 14:15:01 | hava-durumu | 0.4 | tamamlandi | Karar 23A: weather.js yaklaşık rota kuralı |
