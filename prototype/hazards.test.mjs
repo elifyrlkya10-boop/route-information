@@ -11,6 +11,8 @@ import {
   routeLine, defaultHazardFilter, orderAnnouncements, SKIP_REASONS,
   SOURCE_KINDS, VERIFICATION_STATUSES, HAZARD_STATUS_UNVERIFIED, HAZARD_STATUS_VERIFIED, HAZARD_REAL_REQUIRED_KEYS, isHazardUnverified, extentRevisionStatus,
   sameGeometryRevision, fuelGapsAlongRoute, isRouteApproximate,
+  parseOverpassResponseDetailed, fuelInfoFromTags, poiUnusableReason, POI_UNUSABLE_REASONS,
+  fuelGapReminder, FUEL_GAP_REMINDER_KM,
 } from './hazards.js';
 
 let passed = 0;
@@ -136,7 +138,9 @@ test('Overpass yanıtı Poi modeline çevrilir ve sıralanır', () => {
     ['osm:node/1', 'fuel', 'ORNEK Benzinlik'],
   ]);
   for (const p of pois) {
-    assert.deepEqual(Object.keys(p).sort(), ['distanceM', 'id', 'location', 'name', 'type']);
+    assert.deepEqual(Object.keys(p).sort(), ['access', 'distanceM', 'fuel', 'id', 'location', 'name', 'type']);
+    assert.equal(p.access, null);
+    assert.deepEqual(p.fuel, p.type === 'fuel' ? { types: [], petrol: null } : null);
     assert.ok(Number.isInteger(p.distanceM));
   }
   assert.ok(Math.abs(pois[0].distanceM - 111) <= 1);
@@ -934,6 +938,104 @@ test('isRouteApproximate (karar 23A, ÖRNEK rotalar): doğrulanmalı YA DA yaln�
     assert.equal(hazardsAheadOnRoute({ lat: c[1], lon: c[0] }, rota, []).routeApproximate, beklenen);
     assert.equal(fuelGapsAlongRoute(rota, []).routeApproximate, beklenen);
   }
+});
+
+// ---- Karar 24A / 25A: TÜM veriler ÖRNEKTİR (sentetik OSM öğeleri ve sentetik rota; gerçek istasyon iddiası yok) ----
+const ORNEK_YAKIT_YANITI = {
+  generator: 'ORNEK (sabit test verisi)',
+  elements: [
+    { type: 'node', id: 11, lat: 40.001, lon: 33.0, tags: { amenity: 'fuel', name: 'ORNEK etiketsiz' } },
+    { type: 'node', id: 12, lat: 40.002, lon: 33.0, tags: { amenity: 'fuel', name: 'ORNEK özel', access: 'private', 'fuel:octane_95': 'yes' } },
+    { type: 'node', id: 13, lat: 40.003, lon: 33.0, tags: { amenity: 'fuel', name: 'ORNEK CNG', 'fuel:cng': 'yes', 'fuel:octane_95': 'no' } },
+    { type: 'node', id: 14, lat: 40.004, lon: 33.0, tags: { amenity: 'fuel', name: 'ORNEK benzin', access: 'customers', 'fuel:octane_95': 'yes', 'fuel:diesel': 'yes' } },
+    { type: 'node', id: 15, lat: 40.005, lon: 33.0, tags: { amenity: 'fuel', name: 'ORNEK LPG', 'fuel:lpg': 'yes' } },
+    { type: 'node', id: 16, lat: 40.006, lon: 33.0, tags: { amenity: 'fuel', name: 'ORNEK erişim yok', access: 'no' } },
+    { type: 'node', id: 17, lat: 40.007, lon: 33.0, tags: { shop: 'supermarket', name: 'ORNEK özel market', access: 'private' } },
+    { type: 'node', id: 18, lat: 40.008, lon: 33.0, tags: { shop: 'convenience', name: 'ORNEK market', 'fuel:lpg': 'yes' } },
+  ],
+};
+
+test('fuelInfoFromTags (ÖRNEK etiketler): benzin var / yok / bilinmiyor', () => {
+  assert.deepEqual(fuelInfoFromTags({ amenity: 'fuel' }), { types: [], petrol: null });
+  assert.deepEqual(fuelInfoFromTags({ 'fuel:cng': 'yes' }), { types: ['cng'], petrol: false });
+  assert.deepEqual(fuelInfoFromTags({ 'fuel:lpg': 'yes', 'fuel:octane_95': 'no' }), { types: ['lpg'], petrol: false });
+  assert.deepEqual(fuelInfoFromTags({ 'fuel:diesel': 'yes', 'fuel:e10': 'yes' }), { types: ['diesel', 'e10'], petrol: true });
+  assert.deepEqual(fuelInfoFromTags({ 'fuel:e85': 'yes' }), { types: ['e85'], petrol: false });
+  assert.deepEqual(fuelInfoFromTags({ 'fuel:octane_98': 'YES' }).petrol, true);
+  assert.deepEqual(fuelInfoFromTags(undefined), { types: [], petrol: null });
+});
+
+test('24A: parseOverpassResponse özel ve benzin satmayanları çıkarır; etiketsiz kalır; skipped nedenli (ÖRNEK)', () => {
+  const d = parseOverpassResponseDetailed(ORNEK_YAKIT_YANITI, ORNEK_SURUCU);
+  assert.deepEqual(d.pois.map((p) => p.id), ['osm:node/11', 'osm:node/14', 'osm:node/18']);
+  assert.deepEqual(d.skipped.map((s) => [s.poi.id, s.reason]), [
+    ['osm:node/12', 'private'], ['osm:node/13', 'no_petrol'], ['osm:node/15', 'no_petrol'],
+    ['osm:node/16', 'private'], ['osm:node/17', 'private'],
+  ]);
+  assert.ok(d.skipped.every((s) => POI_UNUSABLE_REASONS.includes(s.reason)));
+  const [etiketsiz, benzin, market] = d.pois;
+  assert.deepEqual(etiketsiz.fuel, { types: [], petrol: null });
+  assert.equal(benzin.access, 'customers');
+  assert.deepEqual(benzin.fuel, { types: ['diesel', 'octane_95'], petrol: true });
+  assert.equal(market.fuel, null, 'fuel bilgisi yalnız type fuel için');
+  assert.deepEqual(parseOverpassResponse(ORNEK_YAKIT_YANITI, ORNEK_SURUCU), d.pois);
+  // Eski biçim Poi (access/fuel yok) kullanılabilir sayılır.
+  assert.equal(poiUnusableReason({ id: 'ORNEK:eski', type: 'fuel' }), null);
+  assert.equal(poiUnusableReason({ type: 'market', access: 'PRIVATE' }), 'private');
+});
+
+test('24A: fuelGapsAlongRoute özel/CNG-only istasyonu saymaz, skipped\'e nedeniyle yazar; etiketsiz sayılır (ÖRNEK)', () => {
+  const pois = [
+    { ...ornekBenzinlik('ozel', ORNEK_DUZ_ROTA, 3000), access: 'private', fuel: { types: ['octane_95'], petrol: true } },
+    { ...ornekBenzinlik('cng', ORNEK_DUZ_ROTA, 5000), access: null, fuel: { types: ['cng'], petrol: false } },
+    { ...ornekBenzinlik('etiketsiz', ORNEK_DUZ_ROTA, 7000), access: null, fuel: { types: [], petrol: null } },
+    ornekBenzinlik('eski', ORNEK_DUZ_ROTA, 9000),
+  ];
+  const r = fuelGapsAlongRoute(ORNEK_DUZ_ROTA, pois);
+  assert.deepEqual(r.stations.map((s) => s.poi.id), ['ORNEK:etiketsiz', 'ORNEK:eski']);
+  assert.deepEqual(r.skipped.map((s) => [s.poi.id, s.reason]), [['ORNEK:ozel', 'private'], ['ORNEK:cng', 'no_petrol']]);
+  assert.ok(yakin(r.gaps[0].lengthKm, 7));
+  // Yalnız kullanılamaz istasyon -> rotada istasyon yok.
+  assert.equal(fuelGapsAlongRoute(ORNEK_DUZ_ROTA, pois.slice(0, 2)).noStationOnRoute, true);
+});
+
+// ÖRNEK uzun rota: ekvator üzerinde lon 0 → 0,9 (~100 km). Gerçek bir yol DEĞİLDİR.
+const ORNEK_UZUN_ROTA = Object.freeze({
+  id: 'xx-ornek-98', isSample: true, lengthKm: 100,
+  path: { type: 'LineString', coordinates: [[0, 0], [0.9, 0]] },
+  pathFull: { type: 'LineString', coordinates: [[0, 0], [0.45, 0], [0.9, 0]] },
+  verification: { status: 'doğrulandı' },
+});
+
+test('25A: fuelGapReminder eşik altı null; ilk aralık / ileride aralık / hiç istasyon yok metinleri tr+en (ÖRNEK)', () => {
+  assert.equal(FUEL_GAP_REMINDER_KM, 40);
+  const b = (id, km) => ornekBenzinlik(id, ORNEK_UZUN_ROTA, km * 1000);
+  // Eşik altı: tüm aralıklar <= 40 km.
+  const alti = fuelGapsAlongRoute(ORNEK_UZUN_ROTA, [b('a', 30), b('b', 65)]);
+  assert.ok(alti.longestGap.lengthKm <= 40);
+  assert.equal(fuelGapReminder(alti, 'tr'), null);
+  assert.equal(fuelGapReminder(alti, 'en'), null);
+  // İlk aralık eşiği aşıyor.
+  const ilk = fuelGapsAlongRoute(ORNEK_UZUN_ROTA, [b('a', 55)]);
+  assert.equal(fuelGapReminder(ilk, 'tr'), 'Sonraki benzinlik 55 km sonra, depoyu doldurun.');
+  assert.equal(fuelGapReminder(ilk, 'en'), 'Next fuel station in 55 km, fill up the tank.');
+  // İlk aralık kısa, ileride uzun boşluk.
+  const ileri = fuelGapsAlongRoute(ORNEK_UZUN_ROTA, [b('a', 10), b('b', 60)]);
+  assert.equal(fuelGapReminder(ileri, 'tr'), 'Rotada 50 km benzinliksiz bölüm var, depoyu doldurun.');
+  assert.equal(fuelGapReminder(ileri, 'en'), 'This route has a 50 km stretch without fuel, fill up the tank.');
+  // Hiç istasyon yok (özel ve CNG-only istasyonlar sayılmaz).
+  const yok = fuelGapsAlongRoute(ORNEK_UZUN_ROTA, [
+    { ...b('ozel', 20), access: 'private' }, { ...b('cng', 50), fuel: { types: ['cng'], petrol: false } },
+  ]);
+  assert.equal(yok.noStationOnRoute, true);
+  const km = Math.round(yok.routeLengthKm);
+  assert.equal(fuelGapReminder(yok, 'tr'), `Rotada benzinlik görünmüyor (${km} km), depoyu doldurun.`);
+  assert.equal(fuelGapReminder(yok, 'en'), `No fuel station shown on this route (${km} km), fill up the tank.`);
+  // Kısa rotada istasyon yok ama eşik aşılmıyor -> null; eşik ayarlanabilir.
+  assert.equal(fuelGapReminder(fuelGapsAlongRoute(ORNEK_DUZ_ROTA, []), 'tr'), null);
+  assert.match(fuelGapReminder(alti, 'tr', { thresholdKm: 20 }), /^Sonraki benzinlik 30 km sonra/);
+  assert.throws(() => fuelGapReminder(null, 'tr'), TypeError);
+  assert.throws(() => fuelGapReminder(alti, 'tr', { thresholdKm: -1 }), /thresholdKm/);
 });
 
 for (const { name, fn } of tests) {

@@ -65,3 +65,4 @@ tarih,baslangic,bitis,ajan,sure_sn,arac_kullanimi,token,durum,is
 2026-12-09,14:14:34,14:15:01,hava-durumu,26.8,6,74008,tamamlandi,Karar 23A: weather.js yaklaşık rota kuralı
 2026-12-09,14:14:43,14:15:25,guvenlik-ve-yakin-cevre,41.3,7,76909,tamamlandi,Karar 23A: hazards.js isRouteApproximate
 2026-12-09,14:16:41,14:17:27,fotograf-noktalari,45.9,6,74581,tamamlandi,Karar 23A: photo-alerts.js kuralı hazards.js'ten alıyor
+2026-12-10,02:14:20,02:16:17,guvenlik-ve-yakin-cevre,116.6,9,94489,tamamlandi,"Kararlar 24A/25A: benzinlik süzme, depoyu doldurun hatırlatması"

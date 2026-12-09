@@ -515,16 +515,68 @@ function poiTypeFromTags(tags = {}) {
   return null;
 }
 
+// ---------------- Poi kullanılabilirliği (karar 24A) ----------------
+
+/** Kullanılamaz sayılan OSM access değerleri. Diğerleri (yes, customers, permissive, destination ...) ya da etiket yoksa açık sayılır. */
+export const POI_PRIVATE_ACCESS = Object.freeze(['private', 'no']);
 /**
- * Overpass JSON yanıtını Poi listesine çevirir, en yakından uzağa sıralar.
- * Poi: { id, type: fuel|market|gear_shop, location: {lat, lon}, name, distanceM }
- * Konumsuz veya tanınmayan tipteki öğeler atlanır; way/relation için "center" kullanılır.
+ * Benzin (motosiklete uygun benzin) sayılan OSM fuel:* anahtarları. e85, diesel, lpg, cng, adblue vb. benzin SAYILMAZ.
+ * Kaynak: OSM wiki "Key:fuel" etiket listesi; anahtar listesi proje kararıdır.
  */
-export function parseOverpassResponse(json, origin) {
+export const PETROL_FUEL_KEYS = Object.freeze([
+  'octane_80', 'octane_91', 'octane_92', 'octane_95', 'octane_98', 'octane_100', 'octane_102',
+  'e5', 'e10', 'petrol', 'gasoline',
+]);
+/** Poi'nin listeden/boşluk hesabından çıkarılma nedenleri. */
+export const POI_UNUSABLE_REASONS = Object.freeze(['private', 'no_petrol']);
+
+const FUEL_YES = new Set(['yes', 'only']);
+
+/**
+ * OSM etiketlerinden yakıt bilgisi (yalnız type 'fuel' için; diğerlerinde null).
+ * @returns {{types: string[], petrol: boolean|null}} types: değeri yes/only olan fuel:* anahtarları (önek yok, sıralı).
+ *   petrol: true  -> en az bir benzin anahtarı yes/only;
+ *           false -> fuel:* etiketi var, hiçbir benzin anahtarı yes/only değil (ör. yalnız CNG/LPG/dizel);
+ *           null  -> hiç fuel:* etiketi yok = BİLİNMİYOR (istasyon çıkarılmaz).
+ */
+export function fuelInfoFromTags(tags = {}) {
+  const types = [];
+  let anyFuelTag = false;
+  let petrol = false;
+  for (const [k, v] of Object.entries(tags || {})) {
+    if (!k.startsWith('fuel:')) continue;
+    anyFuelTag = true;
+    const key = k.slice(5);
+    if (!FUEL_YES.has(String(v).toLowerCase())) continue;
+    types.push(key);
+    if (PETROL_FUEL_KEYS.includes(key)) petrol = true;
+  }
+  return { types: types.sort(), petrol: anyFuelTag ? petrol : null };
+}
+
+/**
+ * Poi kullanılamaz mı? 'private' (access private/no), 'no_petrol' (fuel ve fuel.petrol === false) ya da null.
+ * access/fuel alanı olmayan (eski biçim) Poi kullanılabilir sayılır.
+ */
+export function poiUnusableReason(poi) {
+  if (!isObj(poi)) return null;
+  if (typeof poi.access === 'string' && POI_PRIVATE_ACCESS.includes(poi.access.toLowerCase())) return 'private';
+  if (poi.type === 'fuel' && isObj(poi.fuel) && poi.fuel.petrol === false) return 'no_petrol';
+  return null;
+}
+
+/**
+ * Overpass JSON yanıtını Poi listesine çevirir, en yakından uzağa sıralar; kullanılamazları ayırır (karar 24A).
+ * Poi: { id, type: fuel|market|gear_shop, location: {lat, lon}, name, distanceM,
+ *        access: string|null (OSM access etiketi), fuel: {types, petrol}|null (yalnız type 'fuel') }
+ * Konumsuz veya tanınmayan tipteki öğeler atlanır; way/relation için "center" kullanılır.
+ * @returns {{pois: object[], skipped: Array<{poi: object, reason: 'private'|'no_petrol'}>}} (ikisi de sıralı)
+ */
+export function parseOverpassResponseDetailed(json, origin) {
   if (!origin || !isNum(origin.lat) || !isNum(origin.lon)) throw new TypeError('origin: {lat, lon} olmalı');
   const elements = Array.isArray(json?.elements) ? json.elements : [];
   const seen = new Set();
-  const pois = [];
+  const all = [];
   for (const el of elements) {
     const type = poiTypeFromTags(el?.tags);
     if (!type) continue;
@@ -535,15 +587,29 @@ export function parseOverpassResponse(json, origin) {
     if (seen.has(id)) continue;
     seen.add(id);
     const location = { lat, lon };
-    pois.push({
+    all.push({
       id,
       type,
       location,
       name: el.tags.name ?? el.tags.brand ?? null,
       distanceM: Math.round(haversineMeters(origin, location)),
+      access: typeof el.tags.access === 'string' ? el.tags.access : null,
+      fuel: type === 'fuel' ? fuelInfoFromTags(el.tags) : null,
     });
   }
-  return pois.sort((a, b) => a.distanceM - b.distanceM || a.id.localeCompare(b.id));
+  all.sort((a, b) => a.distanceM - b.distanceM || a.id.localeCompare(b.id));
+  const pois = [];
+  const skipped = [];
+  for (const poi of all) {
+    const reason = poiUnusableReason(poi);
+    if (reason) skipped.push({ poi, reason }); else pois.push(poi);
+  }
+  return { pois, skipped };
+}
+
+/** parseOverpassResponseDetailed'ın yalnız kullanılabilir Poi listesi (eski dönüş biçimi: dizi). */
+export function parseOverpassResponse(json, origin) {
+  return parseOverpassResponseDetailed(json, origin).pois;
 }
 
 /**
@@ -573,6 +639,9 @@ export async function fetchNearbyPois({ lat, lon, radiusM, endpoint = DEFAULT_OV
  * - Yalnız type === 'fuel' olan ve geçerli location {lat, lon} taşıyan POI'ler değerlendirilir; diğerleri
  *   sessizce yok sayılır. Her istasyon projectOnRoute ile çizgiye izdüşürülür; offsetM > maxOffsetM olanlar
  *   rotada SAYILMAZ (skipped'e 'offset' nedeniyle girer). Aynı id iki kez gelirse ikincisi 'duplicate' ile atlanır.
+ * - Karar 24A: poiUnusableReason ile özel (access private/no -> 'private') ve benzin satmayan
+ *   (fuel.petrol === false -> 'no_petrol') istasyonlar sayılmaz, skipped'e nedeniyle girer. Benzin bilgisi
+ *   yoksa (fuel yok ya da petrol null) istasyon SAYILIR.
  * - Aralıklar: başlangıç → ilk istasyon, istasyonlar arası, son istasyon → bitiş (km). İstasyon yoksa tek
  *   aralık başlangıç → bitiştir ve noStationOnRoute = true.
  * - Bu "OSM'de görünmüyor" bilgisidir, "istasyon yok" değil: sonuç sahada doğrulanmalıdır.
@@ -586,7 +655,7 @@ export async function fetchNearbyPois({ lat, lon, radiusM, endpoint = DEFAULT_OV
  *   stations: Array<{poi: object, distanceAlongKm: number, offsetM: number}>,
  *   gaps: Array<{from: string, to: string, fromKm: number, toKm: number, lengthKm: number}>,
  *   longestGap: {from: string, to: string, fromKm: number, toKm: number, lengthKm: number},
- *   skipped: Array<{poi: object, reason: 'offset'|'duplicate', offsetM?: number}>}}
+ *   skipped: Array<{poi: object, reason: 'private'|'no_petrol'|'offset'|'duplicate', offsetM?: number}>}}
  *   from/to: 'start', 'end' ya da istasyonun POI id'si. Eşit uzunlukta en uzun boşluklarda ilki seçilir.
  */
 export function fuelGapsAlongRoute(route, pois, { maxOffsetM = 500 } = {}) {
@@ -601,6 +670,8 @@ export function fuelGapsAlongRoute(route, pois, { maxOffsetM = 500 } = {}) {
     if (!isObj(poi) || poi.type !== 'fuel') continue;
     const loc = poi.location;
     if (!isObj(loc) || !isNum(loc.lat) || !isNum(loc.lon)) continue;
+    const unusable = poiUnusableReason(poi);
+    if (unusable) { skipped.push({ poi, reason: unusable }); continue; }
     if (poi.id != null && seen.has(poi.id)) { skipped.push({ poi, reason: 'duplicate' }); continue; }
     const p = projectOnRoute(loc, coords);
     if (p.offsetM > maxOffsetM) { skipped.push({ poi, reason: 'offset', offsetM: p.offsetM }); continue; }
@@ -632,4 +703,44 @@ export function fuelGapsAlongRoute(route, pois, { maxOffsetM = 500 } = {}) {
     longestGap,
     skipped,
   };
+}
+
+// ---------------- Benzinlik boşluğu hatırlatması (karar 25A) ----------------
+
+/** Boşluk eşiği (km). PROJE VARSAYIMI: 40 km; ölçülmüş/doğrulanmış bir değer değildir, ayarlanabilir. */
+export const FUEL_GAP_REMINDER_KM = 40;
+
+/**
+ * Rota başında okunacak kısa benzinlik hatırlatması (tr/en). Saf fonksiyon; etkileşim gerektirmez, tek cümle.
+ * - Girdi fuelGapsAlongRoute sonucudur. Eşik aşılmazsa (longestGap.lengthKm <= thresholdKm) null döner.
+ * - Rotada istasyon yoksa: "Rotada benzinlik görünmüyor (X km), depoyu doldurun." (OSM'de görünmüyor bilgisi).
+ * - İlk aralık (başlangıç → ilk istasyon) eşiği aşıyorsa: "Sonraki benzinlik X km sonra, depoyu doldurun."
+ * - Yalnız ilerideki bir aralık aşıyorsa: "Rotada X km benzinliksiz bölüm var, depoyu doldurun."
+ * - X en yakın tam km'ye yuvarlanır.
+ * @param {object} gapsResult fuelGapsAlongRoute dönüşü
+ * @param {'tr'|'en'} lang
+ * @param {{thresholdKm?: number}} opts
+ * @returns {string|null}
+ */
+export function fuelGapReminder(gapsResult, lang = 'en', { thresholdKm = FUEL_GAP_REMINDER_KM } = {}) {
+  if (!isObj(gapsResult) || !Array.isArray(gapsResult.gaps) || !isObj(gapsResult.longestGap)) {
+    throw new TypeError('gapsResult: fuelGapsAlongRoute sonucu olmalı');
+  }
+  if (!isNum(thresholdKm) || thresholdKm < 0) throw new TypeError('thresholdKm: negatif olmayan sayı olmalı');
+  const tr = lang === 'tr';
+  if (gapsResult.longestGap.lengthKm <= thresholdKm) return null;
+  if (gapsResult.noStationOnRoute) {
+    const km = Math.round(gapsResult.routeLengthKm);
+    return tr ? `Rotada benzinlik görünmüyor (${km} km), depoyu doldurun.`
+      : `No fuel station shown on this route (${km} km), fill up the tank.`;
+  }
+  const first = gapsResult.gaps[0];
+  if (first.lengthKm > thresholdKm) {
+    const km = Math.round(first.lengthKm);
+    return tr ? `Sonraki benzinlik ${km} km sonra, depoyu doldurun.`
+      : `Next fuel station in ${km} km, fill up the tank.`;
+  }
+  const km = Math.round(gapsResult.longestGap.lengthKm);
+  return tr ? `Rotada ${km} km benzinliksiz bölüm var, depoyu doldurun.`
+    : `This route has a ${km} km stretch without fuel, fill up the tank.`;
 }
