@@ -63,6 +63,10 @@ Kullanıcının cevabı: "hepsi önerilen"; 16 için ayrıca kısa cevap verdi. 
 - **A** — Protomaps PMTiles: rotaların bulunduğu bölgelerin kesiti tek dosya olarak kendi depolamamızda tutulsun; aynı dosya uygulamada çevrimdışı paket olarak indirilsin. Lisans OSM atfıyla serbest; küçük bir statik dosya barındırma (ör. bulut depolama) gerekir. **(önerilen: araştırmanın çevrimdışı için önerisi)**
 - **B** — OpenFreeMap: ücretsiz ve sunucu gerektirmez, ama çevrimdışı indirme en fazla 3.000 karo / 50 MB ile sınırlı ve hizmet garantisi yok.
 
+**27. Sürüş ekranı prototipi** (10 Aralık'ta eklendi). Tehlike uyarıları, fotoğraf bildirimleri, hava uyarıları ve "depoyu doldurun" hatırlatması kod ve testlerde hazır, ama hiçbiri bir ekrana bağlı değil: bugün yalnız harita (rota listesi) ve ekipman kontrol listesi sayfaları var. Bu yüzden ajanların sıradaki anlamlı işi bir sürüş ekranı.
+- **A** — Basit bir sürüş ekranı prototipi yapılsın (`prototype/ride.html`): rota seçilir, yola çıkarken hava özeti ve benzinlik hatırlatması okunur, sürüş simülasyonunda (gerçek GPS olmadan, rota çizgisi boyunca) tehlike ve fotoğraf bildirimleri sırayla sesli + kısa metin gelir. Birkaç gece sürer; her gece bir parça. **(önerilen)**
+- **B** — Şimdilik ekran yapılmasın; modüller hazır beklesin.
+
 Önerilen uygulama sırası (aynı dosyaya iki ajan yazmayacak):
 - 1. gece, Aşama 1: rota-uzmani 20A + 22A (`routes.json` adları) ve 21A (harita çizgisi; `path` değişirse geometryRevision ve bağlı hesaplar).
 - 1. gece, Aşama 2: fotograf-noktalari 13A (+ 21A sonrası yeniden hesap); guvenlik-ve-yakin-cevre 14A + 15A; hava-durumu 18A.
